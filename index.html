@@ -928,7 +928,9 @@ function renderTop() {
   if (!loc) return;
   const w = wxAt(now), sd = daySummary(startOfDay(now));
   const night = sunPosition(new Date(now), loc.lat, loc.lon).altitude < -3 * rad;
-  const rng = sd.tmin != null ? ` <span class="sub">(${Math.round(sd.tmin)}° to ${Math.round(sd.tmax)}°)</span>` : "";
+  let lo = sd.tmin, hi = sd.tmax;
+  if (w && w.temp != null && lo != null) { lo = Math.min(lo, w.temp); hi = Math.max(hi, w.temp); } // range always includes the current reading
+  const rng = lo != null ? ` <span class="sub">(${Math.round(lo)}° to ${Math.round(hi)}°)</span>` : "";
   const wxTxt = w ? `${symEmoji(w.sym, night)} ${w.temp != null ? w.temp.toFixed(0) + "°C" : ""}${rng} · ${Math.round(effCloud(w))}% effective cloud${w.precip > 0.05 ? ` · ${w.precip.toFixed(1)} mm/h` : " · dry"}` : `<span class="sub">weather loading / unavailable</span>`;
   const moonTxt = sd.upMin === 0 ? "No moon today" : sd.best ? `Moon viewing today: <b style="color:#8fe0ad">${sd.label}</b>, best ${fmtTime(sd.best.a)}–${fmtTime(sd.best.b)}`
     : sd.cloudN ? `Moon viewing today: <b>${sd.label}</b> (${Math.round(sd.cloudAvg)}% eff. cloud while up)` : "";
