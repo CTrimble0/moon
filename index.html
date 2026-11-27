@@ -59,8 +59,13 @@
   .bar { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
   .bar a { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; font-size:1.6rem; color:var(--fg); text-decoration:none; }
   .bar span { font-weight:600; }
-  #sWhen { font-size:1.4rem; font-weight:300; font-variant-numeric:tabular-nums; }
-  #sAnswer { font-size:1.05rem; min-height:1.5em; }
+  #sWhen { font-size:1.3rem; font-weight:300; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; height:1.9rem; line-height:1.9rem; }
+  #sWhen .dim { font-size:.9rem; }
+  #sAnswer { font-size:1.05rem; height:2.9em; line-height:1.4em; overflow:hidden; }
+  .browse { background:#5a4a1c; color:#ffeebb; }
+  #sEvents .evt { height:64px; overflow:hidden; margin:6px 0 0; }
+  #sEvents .evt b, #sEvents .evt .dim { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #sEvents .evt.empty { justify-content:center; cursor:default; background:transparent; border-style:dashed; }
   .pill { font-size:.62rem; letter-spacing:.08em; padding:2px 7px; border-radius:10px; font-weight:600; vertical-align:3px; }
   .live { background:#1f6f43; color:#d9ffe9; }
   #sSlider { width:100%; margin:6px 0 2px; accent-color:#f4ecd2; height:32px; background:transparent; border:none; }
@@ -73,7 +78,8 @@
   .hlab { display:flex; justify-content:space-between; font-size:.65rem; color:var(--dim); margin-top:3px; }
   #sStats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; margin-top:10px; }
   #sStats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
-  #sStats span { display:block; font-size:.7rem; color:var(--dim); } #sStats b { font-weight:500; font-variant-numeric:tabular-nums; }
+  #sStats span { display:block; font-size:.7rem; color:var(--dim); }
+  #sStats b { display:block; font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; height:1.45em; }
   #evType { flex:3; padding:0 8px; min-height:44px; }
   .frow { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
   .fl { display:flex; align-items:center; gap:8px; } .fl b { width:68px; flex:none; } .fl .em { font-size:1.2rem; }
@@ -854,7 +860,8 @@ function renderSky() {
   if (live) viewT = Date.now();
   const t = viewT, r = drawDial($("dome2"), t, { stars: settings.stars, hours: true });
   const dt = t - Date.now(), tense = live || Math.abs(dt) < 2 * MIN ? "is" : dt > 0 ? "will be" : "was";
-  $("sWhen").innerHTML = `${fmtTime(t)} <span class="dim">${fmtDate(t, { weekday: "long", day: "numeric", month: "long" })}</span> ${live ? `<span class="pill live">LIVE</span>` : ""}`;
+  $("sWhen").innerHTML = `${fmtTime(t)} <span class="dim">${fmtDate(t, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span> ` +
+    (live ? `<span class="pill live">LIVE</span>` : playing ? `<span class="pill browse">PLAYING</span>` : `<span class="pill browse">${dt > 0 ? "FUTURE" : "PAST"}</span>`);
   $("sAnswer").innerHTML = answerHTML(r, tense);
   const d0 = startOfDay(t);
   $("sSlider").value = Math.round((t - d0) / MIN / 5) * 5;
@@ -876,7 +883,11 @@ function renderSky() {
   $("sStats").innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
   // events on this day
   const todays = events.filter(e => e.t >= d0 && e.t < addDays(d0, 1) && e.type !== "quarter");
-  $("sEvents").innerHTML = todays.map(e => `<div class="evt" data-t="${e.t}"><div><b>${esc(e.title)}</b><div class="dim">${fmtTime(e.t)}${e.type === "lunar" && e.contacts.U1 ? ` · partial ${fmtTime(e.contacts.U1)}–${fmtTime(e.contacts.U4)}` : ""}${e.type === "solar" && e.start ? ` · ${fmtTime(e.start)}–${fmtTime(e.end)}` : ""}</div></div>${evTag(e)}</div>`).join("");
+  const pri = e => e.type === "lunar" || e.type === "solar" ? 0 : e.super ? 1 : 2;
+  const e0 = [...todays].sort((a, b) => pri(a) - pri(b))[0];
+  $("sEvents").innerHTML = e0
+    ? `<div class="evt" data-t="${e0.t}"><div><b>${esc(e0.title)}</b><div class="dim">${fmtTime(e0.t)}${e0.type === "lunar" && e0.contacts.U1 ? ` · partial ${fmtTime(e0.contacts.U1)}–${fmtTime(e0.contacts.U4)}` : ""}${e0.type === "solar" && e0.start ? ` · ${fmtTime(e0.start)}–${fmtTime(e0.end)}` : ""}${todays.length > 1 ? ` · +${todays.length - 1} more` : ""}</div></div>${evTag(e0)}</div>`
+    : `<div class="evt empty"><div class="dim">No special events this day</div></div>`;
   $("sEvents").querySelectorAll(".evt").forEach(n => n.onclick = () => goSky(+n.dataset.t));
 }
 const setT = t => { viewT = t; live = false; scheduleSky(); };
@@ -899,6 +910,7 @@ let lastFrame = 0, lastDraw = 0;
 function setPlaying(on) {
   playing = on; $("sPlay").textContent = on ? "❚❚" : "▶"; $("sPlay").classList.toggle("on", on);
   if (on) { live = false; lastFrame = performance.now(); requestAnimationFrame(playLoop); }
+  else if ($("v-sky").classList.contains("on")) scheduleSky(); // refresh the badge
 }
 function playLoop(ts) {
   if (!playing) return;

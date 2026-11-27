@@ -1,6 +1,6 @@
 // Moon app service worker: keeps the app itself available offline.
 // Weather, place search and webcams are always fetched live (not intercepted here).
-const VERSION = "moon-v3";
+const VERSION = "moon-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./home.html"];
 
 self.addEventListener("install", e => {
