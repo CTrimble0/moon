@@ -1,7 +1,7 @@
 // Moon app service worker.
 // Pages are network-first (always the latest version when online, saved copy when offline);
 // icons/manifest are cache-first. Weather, place search and webcams are never intercepted.
-const VERSION = "moon-v6";
+const VERSION = "moon-v7";
 const SHELL = ["./", "./index.html", "./home.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
