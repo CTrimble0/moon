@@ -26,42 +26,17 @@
   .dim { color:var(--dim); } .small { font-size:.8rem; }
   h2 { font-size:.78rem; font-weight:600; letter-spacing:.06em; color:var(--dim); margin:20px 0 8px; }
 
-  /* intro */
-  #intro { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-           background:radial-gradient(130% 60% at 75% 0%, #121a36 0%, var(--bg) 62%) no-repeat var(--bg); transition:opacity .5s ease; cursor:pointer; }
-  #intro.out { opacity:0; pointer-events:none; }
-  #intro svg { width:min(90vw, 400px); height:auto; overflow:visible; }
-  #intro svg * { transform-box:view-box; }
-  #intro .tw circle { fill:#fff; opacity:.2; animation:tw 1.4s ease-in-out infinite alternate; }
-  #intro .tw circle:nth-child(3n) { animation-delay:.5s; } #intro .tw circle:nth-child(3n+1) { animation-delay:.9s; }
-  @keyframes tw { to { opacity:.9; } }
-  #intro h1 { margin:0; text-align:center; font-weight:300; font-size:clamp(1.7rem, 8vw, 2.3rem); line-height:1.15; color:var(--fg);
-              opacity:0; transform:translateY(-8px); animation:rise .7s .1s ease-out forwards; }
-  @keyframes rise { to { opacity:1; transform:none; } }
-  /* searching: head + shading hand sweep left and right */
-  #intro .scan { transform-origin:150px 104px; animation:scan 2s .2s ease-in-out; }
-  @keyframes scan { 0% { transform:rotate(0) } 22% { transform:rotate(-14deg) } 48% { transform:rotate(13deg) } 72% { transform:rotate(-9deg) } 100% { transform:rotate(4deg) } }
-  #intro .q { font:800 26px system-ui, sans-serif; fill:#f4e7c3; stroke:#1a1d29; stroke-width:1.5px; paint-order:stroke; opacity:0; transform-origin:center; }
-  #intro .q1 { animation:pop .9s .55s ease-out forwards; } #intro .q2 { animation:pop .9s 1.25s ease-out forwards; }
-  #intro .q3 { fill:#ff9a8a; font-size:28px; stroke:#1a1d29; stroke-width:1.5px; paint-order:stroke; animation:pop2 .8s 2.35s ease-out forwards; }
-  @keyframes pop { 0% { opacity:0; transform:translateY(8px) scale(.5) } 30% { opacity:1; transform:translateY(0) scale(1.1) } 70% { opacity:1 } 100% { opacity:0; transform:translateY(-6px) } }
-  @keyframes pop2 { 0% { opacity:0; transform:scale(.4) } 35% { opacity:1; transform:scale(1.25) } 100% { opacity:1; transform:scale(1) } }
-  /* oops: trousers slip, shirt rides up */
-  #intro .pants { animation:slip .45s 2.25s cubic-bezier(.3,1.7,.55,1) forwards; }
-  @keyframes slip { to { transform:translateY(15px); } }
-  #intro .shirt { animation:ride .45s 2.25s ease-out forwards; }
-  @keyframes ride { to { transform:translateY(-5px); } }
-  #intro .man { animation:jolt .3s 2.3s ease-out; transform-origin:150px 232px; }
-  /* ...then he looks back at us, embarrassed */
-  #intro .hf { opacity:0; animation:show .12s 2.75s forwards; }
-  #intro .hb { animation:hide .12s 2.75s forwards; }
-  @keyframes show { to { opacity:1; } } @keyframes hide { to { opacity:0; } }
-  #intro .headwrap { transform-origin:150px 70px; animation:turn .32s 2.62s ease-in-out; }
-  @keyframes turn { 50% { transform:scaleX(.82) rotate(-3deg); } }
-  #intro .sweat { opacity:0; animation:drip 1s 3s ease-in forwards; }
-  @keyframes drip { 0% { opacity:0; transform:translateY(-4px) } 30% { opacity:1 } 100% { opacity:1; transform:translateY(5px) } }
-  @keyframes jolt { 50% { transform:scaleY(.97) } }
-  @media (prefers-reduced-motion: reduce) { #intro *, #intro { animation-duration:.01s !important; animation-delay:0s !important; transition:none; } }
+  /* opening answer screen */
+  #v-now.on { display:flex; }
+  #v-now { flex-direction:column; justify-content:center; align-items:stretch; min-height:100dvh; cursor:pointer; user-select:none;
+           padding-top:max(20px, env(safe-area-inset-top)); padding-bottom:max(20px, env(safe-area-inset-bottom)); }
+  #v-now .q { color:var(--dim); font-size:1rem; text-align:center; }
+  #nAnswer { font-size:clamp(2rem, 10vw, 2.8rem); font-weight:250; line-height:1.1; text-align:center; margin:10px 0 4px; text-wrap:balance; }
+  #nAnswer b { color:var(--moon); font-weight:450; }
+  #nScene { display:block; width:100%; height:min(46vh, 340px); margin:8px 0; }
+  #nSub { text-align:center; color:var(--dim); font-size:.98rem; min-height:1.5em; }
+  #v-now .tap { text-align:center; color:rgba(255,255,255,.35); font-size:.8rem; margin-top:26px; letter-spacing:.04em; }
+  #v-now .tap::after { content:" ›"; }
 
   /* home */
   .top { display:flex; justify-content:space-between; align-items:center; color:var(--dim); font-size:.9rem; }
@@ -147,86 +122,6 @@
 </style>
 </head>
 <body>
-<div id="intro" role="button" aria-label="Skip intro">
-  <h1>Where is the Moon<br>right now?</h1>
-  <svg viewBox="0 0 320 250" aria-hidden="true">
-    <defs><clipPath id="legclip"><rect x="0" y="0" width="320" height="234"/></clipPath><radialGradient id="iglow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
-    <g class="tw"><circle cx="40" cy="30" r="1.3"/><circle cx="96" cy="16" r="1"/><circle cx="210" cy="22" r="1.1"/><circle cx="20" cy="96" r="1"/>
-      <circle cx="300" cy="120" r="1"/><circle cx="62" cy="150" r="0.9"/><circle cx="240" cy="92" r="0.9"/><circle cx="118" cy="60" r="0.8"/></g>
-    <!-- the Moon, behind him where he isn't looking -->
-    <g transform="translate(272,42)"><circle r="40" fill="url(#iglow)"/><g id="introMoon"><circle r="15" fill="#f4ecd2"/></g></g>
-    <line x1="0" x2="320" y1="232" y2="232" stroke="rgba(255,255,255,.45)"/>
-    <rect x="0" y="232" width="320" height="18" fill="#05070f"/>
-    <!-- cartoon stargazer (original drawing) -->
-    <g class="man">
-      <!-- lower back revealed when the trousers slip -->
-      <path d="M129,146 L171,146 L172,174 L128,174 Z" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M150,153 Q152,162 150,174" fill="none" stroke="#1a1d29" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M137,165 q7,-6 12,-3 M163,165 q-7,-6 -12,-3" fill="none" stroke="#c98d5a" stroke-width="1.8" stroke-linecap="round"/>
-      <!-- shirt -->
-      <g class="shirt">
-        <path d="M123,108 Q150,96 177,108 L181,155 Q150,158 119,155 Z" fill="#e2574c" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="M128,150 Q134,140 131,126 M170,150 Q166,138 170,124" fill="none" stroke="#b8433f" stroke-width="2" stroke-linecap="round"/>
-        <path d="M150,106 L150,152" stroke="#b8433f" stroke-width="1.6"/>
-        <path d="M138,104 Q150,112 162,104" fill="#c94a40" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-      </g>
-      <!-- trousers (slide down) -->
-      <g clip-path="url(#legclip)"><g class="pants">
-        <path d="M123,150 L177,150 L179,184 L175,236 L153,236 L150,192 L147,236 L125,236 L121,184 Z" fill="#3e64a3" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="M150,158 L150,192" stroke="#2c4a7c" stroke-width="2"/>
-        <rect x="129" y="164" width="16" height="15" rx="4" fill="#355891" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-        <rect x="155" y="164" width="16" height="15" rx="4" fill="#355891" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-        <path d="M131,170 h12 M157,170 h12" stroke="#2c4a7c" stroke-width="1.4" stroke-dasharray="2 2"/>
-        <rect x="122" y="149" width="56" height="7" rx="2.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-        <rect x="132" y="147" width="5" height="11" rx="1.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
-        <rect x="163" y="147" width="5" height="11" rx="1.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
-      </g></g>
-      <!-- shoes -->
-      <path d="M118,236 Q119,226 134,226 Q148,226 149,236 Z" fill="#2b2b2b" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M151,236 Q152,226 166,226 Q181,226 182,236 Z" fill="#2b2b2b" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M124,230 q5,-2 10,-1 M157,230 q5,-2 10,-1" stroke="#5a5a5a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      <!-- arm on hip -->
-      <path d="M127,112 Q108,130 117,146 L127,148" fill="none" stroke="#1a1d29" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M127,112 Q108,130 117,146 L127,148" fill="none" stroke="#e2574c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="127" cy="148" r="6.5" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-      <!-- head + shading hand: sweeps while searching -->
-      <g class="scan">
-        <rect x="143" y="92" width="14" height="14" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
-        <g class="headwrap">
-          <ellipse cx="122" cy="74" rx="6" ry="8" fill="#eab37a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="178" cy="74" rx="6" ry="8" fill="#eab37a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-          <circle cx="150" cy="70" r="26" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-          <!-- back of head -->
-          <g class="hb">
-            <path d="M124.5,70 Q124,43 150,43 Q176,43 175.5,70 Q176,90 164,95 Q150,99 136,95 Q124,90 124.5,70 Z" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-            <path d="M150,58 q8,2 7,10 q-1,6 -8,6" fill="none" stroke="#4e2f1a" stroke-width="2" stroke-linecap="round"/>
-            <path d="M146,44 q2,-9 9,-8 q-5,3 -4,9" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-          </g>
-          <!-- goofy face (shown when he looks back) -->
-          <g class="hf">
-            <path d="M125,66 Q126,42 150,42 Q174,42 175,62 Q168,52 161,57 Q156,47 148,54 Q141,46 136,57 Q130,54 125,66 Z" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-            <path d="M148,43 q1,-10 9,-9 q-5,4 -3,10" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-            <path d="M133,60 q6,-6 12,-1 M155,59 q6,-5 12,1" fill="none" stroke="#1a1d29" stroke-width="2.6" stroke-linecap="round"/>
-            <ellipse cx="140" cy="70" rx="7" ry="9" fill="#fff" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
-            <ellipse cx="160" cy="70" rx="7" ry="9" fill="#fff" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
-            <circle cx="143.5" cy="73" r="3.4" fill="#1a1d29"/><circle cx="163.5" cy="73" r="3.4" fill="#1a1d29"/>
-            <circle cx="144.6" cy="71.6" r="1.1" fill="#fff"/><circle cx="164.6" cy="71.6" r="1.1" fill="#fff"/>
-            <ellipse cx="131" cy="83" rx="6" ry="3.6" fill="#ff8a8a" opacity=".65"/><ellipse cx="169" cy="83" rx="6" ry="3.6" fill="#ff8a8a" opacity=".65"/>
-            <ellipse cx="150" cy="81" rx="5.5" ry="4.5" fill="#e9a76c" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
-            <path d="M137,88 Q150,99 163,88 Q150,93 137,88 Z" fill="#7a2a2a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
-            <rect x="145.5" y="88.6" width="4.4" height="5" rx="1" fill="#fff" stroke="#1a1d29" stroke-width="1.2"/>
-            <rect x="150.1" y="88.6" width="4.4" height="5" rx="1" fill="#fff" stroke="#1a1d29" stroke-width="1.2"/>
-            <path class="sweat" d="M182,50 q5,8 0,11 q-5,-3 0,-11 Z" fill="#8fd0ff" stroke="#1a1d29" stroke-width="1.6"/>
-          </g>
-        </g>
-        <!-- shading hand at the forehead -->
-        <path d="M175,110 Q200,92 190,66 Q186,57 175,58" fill="none" stroke="#1a1d29" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M175,110 Q200,92 190,66 Q186,57 175,58" fill="none" stroke="#e2574c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M184,58 Q176,52 164,53 Q158,54 160,58 Q162,61 170,61 Q160,62 161,65 Q163,68 174,65 Q182,64 186,61 Z" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
-      </g>
-      <text class="q q1" x="104" y="44">?</text><text class="q q2" x="196" y="36">?</text><text class="q q3" x="144" y="26">!</text>
-    </g>
-  </svg>
-</div>
 <nav id="menu" hidden>
   <a href="#sky">Sky &amp; time travel</a>
   <a href="#forecast">10-day forecast</a>
@@ -234,6 +129,14 @@
   <a href="#settings">Location &amp; settings</a>
   <button id="installBtn" hidden>Install app</button>
 </nav>
+
+<section id="v-now" class="view" aria-label="Where is the Moon right now? Tap for details">
+  <div class="q">Where is the Moon right now?</div>
+  <div id="nAnswer">…</div>
+  <canvas id="nScene" aria-hidden="true"></canvas>
+  <div id="nSub"></div>
+  <div class="tap">Tap for details</div>
+</section>
 
 <section id="v-home" class="view">
   <div class="top"><span id="hLoc">…</span><button id="menuBtn" aria-label="Menu">☰</button></div>
@@ -250,7 +153,7 @@
 </section>
 
 <section id="v-sky" class="view">
-  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Sky &amp; time travel</span></div>
+  <div class="bar"><a href="#home" aria-label="Back">‹</a><span>Sky &amp; time travel</span></div>
   <div id="sWhen"></div>
   <div id="sAnswer"></div>
   <canvas id="dome2" class="dial" aria-label="Sky dial; drag sideways to move through time"></canvas>
@@ -275,20 +178,20 @@
 </section>
 
 <section id="v-forecast" class="view">
-  <div class="bar"><a href="#" aria-label="Back">‹</a><span>10-day Moon viewing forecast</span></div>
+  <div class="bar"><a href="#home" aria-label="Back">‹</a><span>10-day Moon viewing forecast</span></div>
   <div id="fList"></div>
   <div id="fCams"></div>
   <p class="dim small" id="fCredit"></p>
 </section>
 
 <section id="v-events" class="view">
-  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Events &amp; eclipses</span></div>
+  <div class="bar"><a href="#home" aria-label="Back">‹</a><span>Events &amp; eclipses</span></div>
   <div id="eList"></div>
   <p class="dim small">Times for your location. Eclipse times are accurate to about a minute.</p>
 </section>
 
 <section id="v-settings" class="view">
-  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Location &amp; settings</span></div>
+  <div class="bar"><a href="#home" aria-label="Back">‹</a><span>Location &amp; settings</span></div>
   <h2>LOCATION</h2>
   <p id="stLoc"></p>
   <button id="stGeo" style="width:100%">Use my current location</button>
@@ -307,7 +210,7 @@
 <section id="v-scan" class="view">
   <video id="cam" playsinline muted></video>
   <canvas id="scanCv"></canvas>
-  <div class="scanTop"><a href="#" aria-label="Close">✕</a><span id="scanInfo"></span><button id="camBtn" aria-label="Camera">📷</button></div>
+  <div class="scanTop"><a href="#home" aria-label="Close">✕</a><span id="scanInfo"></span><button id="camBtn" aria-label="Camera">📷</button></div>
   <div id="scanHint"></div>
 </section>
 
@@ -790,10 +693,10 @@ const $ = id => document.getElementById(id);
 const DAY_SHORT = t => new Date(t).toLocaleDateString([], { weekday: "short" });
 
 /* =============================== Routing =============================== */
-const VIEWS = ["home", "sky", "forecast", "events", "settings", "scan"];
+const VIEWS = ["now", "home", "sky", "forecast", "events", "settings", "scan"];
 function route() {
-  let v = location.hash.replace("#", "") || "home";
-  if (!VIEWS.includes(v)) v = "home";
+  let v = location.hash.replace("#", "") || "now";
+  if (!VIEWS.includes(v)) v = "now";
   for (const n of VIEWS) $("v-" + n).classList.toggle("on", n === v);
   $("menu").hidden = true;
   if (v !== "scan") stopScan();
@@ -801,9 +704,10 @@ function route() {
   window.scrollTo(0, 0);
   renderView(v);
 }
-function renderView(v = (location.hash.replace("#", "") || "home")) {
+function renderView(v = (location.hash.replace("#", "") || "now")) {
   if (!loc) return;
-  if (v === "home") renderHome();
+  if (v === "now") renderNow();
+  else if (v === "home") renderHome();
   else if (v === "sky") renderSky();
   else if (v === "forecast") renderForecast();
   else if (v === "events") renderEvents();
@@ -932,6 +836,56 @@ function drawDial(cv, t, opts = {}) {
   ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4); ctx.stroke();
   return r;
 }
+
+/* =============================== Opening screen: the answer =============================== */
+// A horizon view centred on the Moon's direction (±90°), with today's path and the Moon at its real height and phase.
+function drawScene(cv, t) {
+  const { ctx, w, h } = setupCanvas(cv), r = moonNow(t), hz = h * 0.74, top = h * 0.06, half = 95;
+  const centre = r.mAz;
+  const X = az => { const d = ((az - centre + 540) % 360) - 180; return w / 2 + d / half * (w / 2); };
+  const Yalt = alt => alt >= 0 ? hz - Math.min(alt, 90) / 90 * (hz - top) : hz + Math.min(-alt, 30) / 30 * (h - hz - 6);
+  const inView = az => Math.abs(((az - centre + 540) % 360) - 180) <= half;
+  ctx.clearRect(0, 0, w, h);
+  // faint stars when dark (fixed pattern)
+  if (r.sAlt < -6) { let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(255,255,255,${(0.15 + rnd() * 0.5).toFixed(2)})`; ctx.beginPath(); ctx.arc(rnd() * w, top + rnd() * (hz - top), rnd() * 1.1 + 0.3, 0, 2 * PI); ctx.fill(); } }
+  // today's path (±12 h)
+  ctx.setLineDash([2, 6]); ctx.lineWidth = 1.4; let prev = null;
+  for (let x = t - 12 * HOUR; x <= t + 12 * HOUR; x += 10 * MIN) {
+    const p = moonPosition(new Date(x), loc.lat, loc.lon), az = azNorth(p.azimuth), alt = p.altitude / rad;
+    const q = inView(az) ? [X(az), Yalt(alt), alt] : null;
+    if (q && prev && Math.abs(q[0] - prev[0]) < w / 2) { ctx.strokeStyle = alt > 0 ? "rgba(244,236,210,.35)" : "rgba(244,236,210,.12)"; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+    prev = q;
+  }
+  ctx.setLineDash([]);
+  // ground + horizon
+  ctx.fillStyle = "rgba(3,4,9,.75)"; ctx.fillRect(0, hz, w, h - hz);
+  ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(w, hz); ctx.stroke();
+  ctx.font = "500 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let az = 0; az < 360; az += 45) if (inView(az)) {
+    const x = X(az); ctx.fillStyle = az % 90 === 0 ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.45)";
+    ctx.fillText(DIRS[az / 22.5], x, hz + 8); ctx.fillRect(x - 0.5, hz, 1, 5);
+  }
+  // Sun if in view
+  if (inView(r.sAz)) { ctx.globalAlpha = r.sAlt > 0 ? 1 : 0.35; ctx.fillStyle = "#ffd55a"; ctx.beginPath(); ctx.arc(X(r.sAz), Yalt(r.sAlt), 9, 0, 2 * PI); ctx.fill(); ctx.globalAlpha = 1; }
+  // the Moon
+  const mx = w / 2, my = Yalt(r.mAlt), mr = Math.min(26, w * 0.06);
+  if (r.mAlt > 0) { const g = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.2); g.addColorStop(0, "rgba(255,246,220,.42)"); g.addColorStop(1, "rgba(255,246,220,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr * 3.2, 0, 2 * PI); ctx.fill(); }
+  ctx.globalAlpha = r.mAlt > 0 ? 1 : 0.5;
+  drawMoonDisk(ctx, mx, my, mr, r.il, -(r.il.angle - r.mp.parallacticAngle) - PI / 2);
+  ctx.globalAlpha = 1;
+  // height marker
+  if (r.mAlt > 3) { ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(244,236,210,.3)"; ctx.beginPath(); ctx.moveTo(mx, my + mr + 6); ctx.lineTo(mx, hz); ctx.stroke(); ctx.setLineDash([]); }
+}
+function renderNow() {
+  const now = Date.now(), r = moonNow(now), rs = nextRiseSet(now);
+  $("nAnswer").innerHTML = r.mAlt > 0 ? `<b>${r.mAlt.toFixed(0)}° up</b> in the <b>${DIRNAME[compass(r.mAz)]}</b>` : `<b>Below the horizon</b>`;
+  const riseAz = rs.rise ? DIRNAME[compass(azNorth(moonPosition(new Date(rs.rise), loc.lat, loc.lon).azimuth))] : "";
+  $("nSub").innerHTML = `${phaseIcon(r.il, 20)} ${phaseName(r.il.phase)}, ${Math.round(r.il.fraction * 100)}% · ` +
+    (r.mAlt > 0 ? `sets ${whenText(rs.set)}` : `rises ${whenText(rs.rise)} in the ${riseAz}`);
+  drawScene($("nScene"), now);
+}
+$("v-now").addEventListener("click", () => { location.hash = "#home"; });
 
 /* =============================== Home =============================== */
 function nextNotable(t) {
@@ -1286,7 +1240,7 @@ function scanLoop(ts) {
 
 /* =============================== Weather hook & start =============================== */
 function afterWeather() { renderView(); }
-function tick() { const v = location.hash.replace("#", "") || "home"; if (v === "home") renderHome(); else if (v === "sky" && live) renderSky(); }
+function tick() { const v = location.hash.replace("#", "") || "now"; if (v === "now") renderNow(); else if (v === "home") renderHome(); else if (v === "sky" && live) renderSky(); }
 setInterval(tick, 60e3);
 setInterval(() => { if (loc && wx && Date.now() > (wx.expires || 0)) loadWeather(); }, 10 * MIN);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
@@ -1296,19 +1250,6 @@ let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
 $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("installBtn").hidden = true; };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
-
-/* Intro: once per app launch (session), tap to skip */
-(function intro() {
-  const el = $("intro"); let seen = false;
-  try { seen = sessionStorage.getItem("moonIntro"); } catch {}
-  if (seen || location.hash === "#scan") { el.remove(); return; }
-  try { sessionStorage.setItem("moonIntro", "1"); } catch {}
-  const il = moonIllumination(new Date());
-  $("introMoon").innerHTML = moonDiskSVG(0, 0, 15, il, il.phase < 0.5 ? 0 : 180, false); // tonight's real phase
-  const done = () => { if (!el.isConnected || el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 550); };
-  setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 4400);
-  el.addEventListener("click", done);
-})();
 
 const firstRun = !loc;
 loc = loc || DEFAULT_LOC;
