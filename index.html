@@ -26,6 +26,12 @@
   .dim { color:var(--dim); } .small { font-size:.8rem; }
   h2 { font-size:.78rem; font-weight:600; letter-spacing:.06em; color:var(--dim); margin:20px 0 8px; }
 
+  /* gentle entrances: children flow into place one after another */
+  .flow > * { opacity:0; transform:translateY(14px); animation:flowIn .7s cubic-bezier(.2,.75,.25,1) forwards; animation-delay:calc(var(--i, 0) * 85ms + var(--d, 0ms)); }
+  @keyframes flowIn { to { opacity:1; transform:none; } }
+  #v-now.leaving { opacity:0; transform:translateY(-12px) scale(.985); transition:opacity .42s ease, transform .42s ease; }
+  @media (prefers-reduced-motion: reduce) { .flow > * { animation:none; opacity:1; transform:none; } #v-now.leaving { transition:none; } }
+
   /* opening answer screen */
   #v-now.on { display:flex; }
   #v-now { flex-direction:column; justify-content:center; align-items:stretch; min-height:100dvh; cursor:pointer; user-select:none;
@@ -698,11 +704,21 @@ function route() {
   let v = location.hash.replace("#", "") || "now";
   if (!VIEWS.includes(v)) v = "now";
   for (const n of VIEWS) $("v-" + n).classList.toggle("on", n === v);
+  if (v !== "scan") flowIn($("v-" + v), v === "now" ? 120 : 60);
   $("menu").hidden = true;
   if (v !== "scan") stopScan();
   if (v !== "sky") setPlaying(false);
   window.scrollTo(0, 0);
   renderView(v);
+}
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function flowIn(el, delay) { // restart the staggered entrance for this view's top-level parts
+  if (reduceMotion) return;
+  el.classList.remove("flow"); void el.offsetWidth;
+  [...el.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
+  el.style.setProperty("--d", delay + "ms");
+  el.classList.add("flow");
+  el.addEventListener("animationend", function done(e) { if (e.target === el.lastElementChild) { el.classList.remove("flow"); el.removeEventListener("animationend", done); } });
 }
 function renderView(v = (location.hash.replace("#", "") || "now")) {
   if (!loc) return;
@@ -839,7 +855,7 @@ function drawDial(cv, t, opts = {}) {
 
 /* =============================== Opening screen: the answer =============================== */
 // A horizon view centred on the Moon's direction (±90°), with today's path and the Moon at its real height and phase.
-function drawScene(cv, t) {
+function drawScene(cv, t, rise = 1) {
   const { ctx, w, h } = setupCanvas(cv), r = moonNow(t), hz = h * 0.74, top = h * 0.06, half = 95;
   const centre = r.mAz;
   const X = az => { const d = ((az - centre + 540) % 360) - 180; return w / 2 + d / half * (w / 2); };
@@ -869,11 +885,13 @@ function drawScene(cv, t) {
   // Sun if in view
   if (inView(r.sAz)) { ctx.globalAlpha = r.sAlt > 0 ? 1 : 0.35; ctx.fillStyle = "#ffd55a"; ctx.beginPath(); ctx.arc(X(r.sAz), Yalt(r.sAlt), 9, 0, 2 * PI); ctx.fill(); ctx.globalAlpha = 1; }
   // the Moon
-  const mx = w / 2, my = Yalt(r.mAlt), mr = Math.min(26, w * 0.06);
+  const mx = w / 2, mr = Math.min(26, w * 0.06), my = Yalt(r.mAlt) + (1 - rise) * Math.min(60, h * 0.18);
+  ctx.globalAlpha = Math.min(1, rise * 1.6);
   if (r.mAlt > 0) { const g = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.2); g.addColorStop(0, "rgba(255,246,220,.42)"); g.addColorStop(1, "rgba(255,246,220,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr * 3.2, 0, 2 * PI); ctx.fill(); }
-  ctx.globalAlpha = r.mAlt > 0 ? 1 : 0.5;
+  ctx.globalAlpha = (r.mAlt > 0 ? 1 : 0.5) * Math.min(1, rise * 1.6);
   drawMoonDisk(ctx, mx, my, mr, r.il, -(r.il.angle - r.mp.parallacticAngle) - PI / 2);
   ctx.globalAlpha = 1;
+  if (rise < 1) return;
   // height marker
   if (r.mAlt > 3) { ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(244,236,210,.3)"; ctx.beginPath(); ctx.moveTo(mx, my + mr + 6); ctx.lineTo(mx, hz); ctx.stroke(); ctx.setLineDash([]); }
 }
@@ -883,9 +901,19 @@ function renderNow() {
   const riseAz = rs.rise ? DIRNAME[compass(azNorth(moonPosition(new Date(rs.rise), loc.lat, loc.lon).azimuth))] : "";
   $("nSub").innerHTML = `${phaseIcon(r.il, 20)} ${phaseName(r.il.phase)}, ${Math.round(r.il.fraction * 100)}% · ` +
     (r.mAlt > 0 ? `sets ${whenText(rs.set)}` : `rises ${whenText(rs.rise)} in the ${riseAz}`);
-  drawScene($("nScene"), now);
+  if (!renderNow.risen && !reduceMotion) { // the Moon eases up to its real height the first time the screen appears
+    renderNow.risen = true;
+    const t0 = performance.now() + 380, dur = 1300;
+    const step = ts => { const k = Math.max(0, Math.min(1, (ts - t0) / dur)), e = 1 - Math.pow(1 - k, 3); drawScene($("nScene"), now, e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  } else drawScene($("nScene"), now);
 }
-$("v-now").addEventListener("click", () => { location.hash = "#home"; });
+$("v-now").addEventListener("click", () => {
+  const el = $("v-now"); if (el.classList.contains("leaving")) return;
+  if (reduceMotion) { location.hash = "#home"; return; }
+  el.classList.add("leaving");
+  setTimeout(() => { location.hash = "#home"; el.classList.remove("leaving"); }, 420);
+});
 
 /* =============================== Home =============================== */
 function nextNotable(t) {
