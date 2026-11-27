@@ -5,241 +5,192 @@
 <title>Moon</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05070f">
-<meta name="description" content="Where the Moon is in your sky, with yr.no forecast, eclipses and events.">
+<meta name="description" content="Where the Moon is right now, viewing outlook from yr.no, and the next eclipse or supermoon.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root { --fg:#e8ecf4; --dim:#8a93a8; --accent:#f4e7c3; --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.09); }
-  * { box-sizing:border-box; }
-  html { background:#05070f; }
-  html,body { margin:0; }
-  #space { position:fixed; inset:0; width:100vw; height:100vh; z-index:0; pointer-events:none; }
-  .wrap { position:relative; z-index:1; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:transparent;
-         display:flex; justify-content:center; min-height:100vh; padding:22px; }
-  .wrap { width:min(1150px, 100%); }
-  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px 24px; margin-bottom:10px; }
-  #today { display:flex; align-items:baseline; gap:14px; }
-  #todayClock { font-size:2.6rem; font-weight:200; font-variant-numeric:tabular-nums; }
-  #todayDate { color:var(--dim); font-size:1rem; }
-  #todayWx { font-size:1rem; text-align:right; line-height:1.5; min-height:3em; white-space:nowrap; }
-  header { min-height:64px; }
-  #todayWx .sub { color:var(--dim); font-size:.85rem; }
-  #skyWrap { position:relative; }
-  .edge { position:absolute; bottom:14px; z-index:2; font-size:.8rem; padding:6px 10px; min-height:36px; border-radius:18px;
-          background:rgba(10,14,28,.85); border:1px solid rgba(244,231,195,.45); color:#f4e7c3; }
-  #edgeL { left:6px; } #edgeR { right:6px; }
-  #skyScroll { overflow-x:auto; overflow-y:hidden; border-radius:14px; scrollbar-width:none; }
-  #skyScroll::-webkit-scrollbar { display:none; }
-  #skyInfo { position:absolute; left:16px; top:12px; pointer-events:none; text-shadow:0 1px 6px rgba(0,0,0,.6); max-width:62%; }
-  #when { font-size:1.9rem; font-weight:250; font-variant-numeric:tabular-nums; line-height:1.1; }
-  #when small { display:block; font-size:.9rem; color:rgba(255,255,255,.75); margin-top:2px; }
-  .pill { display:inline-block; font-size:.62rem; letter-spacing:.1em; padding:2px 7px; border-radius:20px; vertical-align:middle; margin-left:8px; font-weight:600; text-shadow:none; }
-  .live { background:#1f6f43; color:#d9ffe9; }
-  .browse { background:#5a4a1c; color:#ffeebb; }
-  #headline { font-size:1.05rem; font-weight:300; margin-top:6px; white-space:nowrap; }
-  #headline b { color:var(--accent); font-weight:500; }
-  #eventBanner { display:none; margin-top:8px; padding:6px 10px; border-radius:8px; background:rgba(20,18,10,.55); border:1px solid rgba(244,200,90,.35);
-                 font-size:.82rem; pointer-events:auto; text-shadow:none; max-height:96px; overflow:auto; }
-  #eventBanner .ev { margin:2px 0; }
-  svg { display:block; width:100%; height:auto; }
-  #sky { touch-action:pan-x pan-y; border-radius:14px; }
-  #strip { height:86px; margin-top:8px; border-radius:10px; background:rgba(12,16,30,.8); cursor:pointer; }
-  #playBtn { width:96px; text-align:center; }
-  #playBtn.on { background:#f4e7c3; color:#111; }
-  #datePick { width:150px; } #speed { width:100px; }
-  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
-  button, input, select { background:rgba(255,255,255,.07); color:var(--fg); border:1px solid rgba(255,255,255,.16);
-    border-radius:7px; padding:5px 10px; font:inherit; font-size:.9rem; }
-  button { cursor:pointer; } button:hover { background:rgba(255,255,255,.14); }
-  select option { background:#141a2b; }
-  input[type=range] { flex:1; min-width:180px; padding:0; accent-color:#f4e7c3; }
-  .group { display:flex; gap:4px; align-items:center; }
-  .sep { width:1px; height:24px; background:var(--line); margin:0 4px; }
-  .hint { color:var(--dim); font-size:.75rem; margin-bottom:10px; }
-  .stats { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:8px; margin-top:8px; }
-  @media (max-width:900px) { .stats { grid-template-columns:repeat(4, minmax(0,1fr)); } }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
-  .stat .k { color:var(--dim); font-size:.68rem; text-transform:uppercase; letter-spacing:.07em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .stat .v { font-size:1rem; margin-top:3px; font-variant-numeric:tabular-nums; height:1.4em; line-height:1.4em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); font-weight:600; margin:22px 0 8px; }
-  #outlook { min-height:190px; align-items:stretch; display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; scrollbar-width:thin; }
-  #outlook .day { flex:1 0 96px; max-width:150px; }
-  .day { background:rgba(12,16,30,.75); border:1px solid var(--line); border-radius:10px; padding:8px; cursor:pointer; text-align:center; font-size:.8rem; }
-  .day:hover { border-color:rgba(255,255,255,.3); }
-  .day.sel { border-color:var(--accent); }
-  .day .d { font-weight:600; font-size:.85rem; }
-  .day .sym { font-size:1.6rem; line-height:1.3; }
-  .day .temps { font-size:.8rem; height:1.3em; font-variant-numeric:tabular-nums; }
-  .day .score { margin-top:4px; border-radius:5px; padding:2px 0; font-weight:600; }
-  .day .bw { color:var(--dim); margin-top:3px; height:2.4em; overflow:hidden; line-height:1.2em; }
-  .day .bw.one { height:1.2em; white-space:nowrap; text-overflow:ellipsis; }
-  #highlights { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px,1fr)); gap:6px; }
-  .hl { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 10px; cursor:pointer; display:flex; gap:10px; align-items:center; font-size:.88rem; }
-  .hl:hover { border-color:rgba(255,255,255,.3); }
-  .hl .dt { color:var(--dim); width:96px; flex:none; font-variant-numeric:tabular-nums; }
-  .hl .t { flex:1; }
-  .tag { font-size:.68rem; padding:2px 7px; border-radius:10px; white-space:nowrap; }
+  :root { --bg:#05070f; --card:#0d1222; --line:rgba(255,255,255,.08); --fg:#eef1f7; --dim:#8d96ab; --moon:#f4ecd2;
+          --good:#2e9d5b; --fair:#b39229; --poor:#8a3b34; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; background:var(--bg); color:var(--fg); overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+               font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { background:radial-gradient(130% 60% at 75% 0%, #121a36 0%, var(--bg) 62%) no-repeat var(--bg); min-height:100dvh; }
+  a { color:#a9c4ff; }
+  button, input, select { font:inherit; color:var(--fg); background:var(--card); border:1px solid rgba(255,255,255,.14); border-radius:10px; }
+  button { cursor:pointer; min-height:44px; padding:0 14px; }
+  button:active { background:#18203a; }
+  .view { display:none; max-width:520px; margin:0 auto;
+          padding:max(12px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  .view.on { display:block; }
+  .dim { color:var(--dim); } .small { font-size:.8rem; }
+  h2 { font-size:.78rem; font-weight:600; letter-spacing:.06em; color:var(--dim); margin:20px 0 8px; }
+
+  /* home */
+  .top { display:flex; justify-content:space-between; align-items:center; color:var(--dim); font-size:.9rem; }
+  #menuBtn { min-width:44px; padding:0; font-size:1.2rem; background:transparent; border:none; }
+  #hAnswer { font-size:clamp(1.55rem, 7vw, 2rem); font-weight:300; line-height:1.15; margin:8px 0 6px; text-wrap:balance; }
+  #hAnswer b, #sAnswer b { color:var(--moon); font-weight:550; }
+  #hSub { color:var(--dim); font-size:.95rem; min-height:1.5em; }
+  .dial { display:block; width:min(100%, 360px); aspect-ratio:1; margin:6px auto 0; touch-action:pan-y; }
+  .dialnote { text-align:center; font-size:.72rem; color:var(--dim); margin-top:-4px; }
+  .big { width:100%; margin-top:10px; min-height:52px; font-size:1.05rem; background:#f4ecd2; color:#14161c; border:none; font-weight:600; }
+  #days { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; }
+  #days .d { display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 0 6px; min-height:0; border-radius:10px; font-size:.72rem; }
+  #days .wd { font-weight:600; } #days .em { font-size:1.15rem; line-height:1.2; }
+  #days .dot { width:22px; height:6px; border-radius:3px; background:rgba(255,255,255,.12); }
+  #days .bt { color:var(--dim); font-size:.66rem; white-space:nowrap; }
+  .good .dot, i.good { background:var(--good) !important; } .fair .dot, i.fair { background:var(--fair) !important; }
+  .poor .dot, i.poor { background:var(--poor) !important; } .none .dot { background:transparent !important; border:1px dashed rgba(255,255,255,.25); }
+  .legend { display:flex; gap:12px; font-size:.7rem; color:var(--dim); margin-top:6px; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:6px; border-radius:3px; margin-right:5px; vertical-align:1px; background:var(--c); }
+  .evt { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line);
+         border-radius:12px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
+  .evt .dim { font-size:.82rem; }
+  .tag { font-size:.68rem; padding:3px 8px; border-radius:10px; white-space:nowrap; flex:none; }
   .vis { background:#1f6f43; color:#d9ffe9; } .pvis { background:#6b5a1c; color:#ffeebb; } .novis { background:rgba(255,255,255,.08); color:var(--dim); }
-  footer { margin-top:20px; color:var(--dim); font-size:.8rem; display:flex; flex-direction:column; gap:8px; }
-  footer a { color:#a9c4ff; }
-  .locrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  #locPanel { display:none; gap:6px; align-items:center; flex-wrap:wrap; }
-  #searchRes button { display:block; width:100%; text-align:left; margin-top:3px; }
-  #searchRes { min-width:300px; }
-  #wxSrc { font-size:.75rem; }
-  body { padding-left:max(22px, env(safe-area-inset-left)); padding-right:max(22px, env(safe-area-inset-right)); padding-top:max(22px, env(safe-area-inset-top)); }
-  #findBtn { display:none; }
-  @media (pointer:coarse) { #findBtn { display:inline-block; } }
-  #finder { position:fixed; inset:0; z-index:10; background:rgba(4,6,13,.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; }
-  #finder[hidden] { display:none; }
-  #fArrow { width:min(60vw,260px); height:auto; }
-  #fText { font-size:1.4rem; font-weight:300; } #fSub { color:var(--dim); font-size:.95rem; max-width:320px; }
-  #fClose { min-height:44px; padding:8px 22px; }
-  @media (max-width:640px) {
-    body { padding:max(10px, env(safe-area-inset-top)) 10px 16px; }
-    header { flex-direction:column; align-items:flex-start; gap:2px; min-height:0; }
-    #today { gap:10px; } #todayClock { font-size:2.1rem; } #todayDate { font-size:.85rem; }
-    #todayWx { text-align:left; white-space:normal; min-height:0; font-size:.92rem; }
-    h2 { margin:16px 0 6px; } h2 span { display:none; }
-    #outlook { min-height:176px; } #outlook .day { flex:0 0 84px; padding:6px 4px; font-size:.75rem; }
-    #skyInfo { position:static; max-width:none; margin:0 0 6px; text-shadow:none; }
-    #when { font-size:1.35rem; } #when small { display:inline; margin-left:6px; font-size:.8rem; }
-    #headline { white-space:normal; font-size:.95rem; min-height:2.6em; }
-    #eventBanner { max-height:none; }
-    #sky { width:780px; max-width:none; }
-    .controls { gap:6px; }
-    .controls button, .controls select { min-height:42px; }
-    #slider { flex-basis:100%; order:-1; height:32px; }
-    .controls .t { display:none; }
-    #playBtn { width:48px; } #speed { width:106px; font-size:.85rem; } #datePick { width:128px; font-size:.85rem; padding:5px 6px; }
-    .controls button { padding:5px 11px; }
-    #evType { flex:1; min-width:0; max-width:210px; }
-    .hint { display:none; }
-    .stats { gap:6px; } .stat { padding:6px 8px; } .stat .k { font-size:.58rem; }
-    .stat .v { font-size:.88rem; height:2.4em; line-height:1.2em; white-space:normal; overflow:hidden; text-overflow:clip; }
-    #highlights { grid-template-columns:minmax(0,1fr); } .hl .dt { width:84px; }
-    #cams { grid-template-columns:minmax(0,1fr) !important; }
-  }
+  #menu { position:fixed; top:calc(52px + env(safe-area-inset-top)); right:12px; z-index:5; background:#121831; border:1px solid var(--line);
+          border-radius:14px; padding:6px; min-width:220px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  #menu a { display:block; padding:12px 14px; color:var(--fg); text-decoration:none; border-radius:10px; }
+  #menu a:active { background:#1b2240; }
+  #installBtn { width:100%; margin-top:6px; }
+
+  /* sub pages */
+  .bar { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .bar a { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; font-size:1.6rem; color:var(--fg); text-decoration:none; }
+  .bar span { font-weight:600; }
+  #sWhen { font-size:1.4rem; font-weight:300; font-variant-numeric:tabular-nums; }
+  #sAnswer { font-size:1.05rem; min-height:1.5em; }
+  .pill { font-size:.62rem; letter-spacing:.08em; padding:2px 7px; border-radius:10px; font-weight:600; vertical-align:3px; }
+  .live { background:#1f6f43; color:#d9ffe9; }
+  #sSlider { width:100%; margin:6px 0 2px; accent-color:#f4ecd2; height:32px; background:transparent; border:none; }
+  .row { display:flex; gap:6px; margin:6px 0; } .row > * { flex:1; }
+  #sPlay.on { background:#f4ecd2; color:#14161c; }
+  .hours { display:grid; grid-template-columns:repeat(24, minmax(0,1fr)); gap:2px; margin-top:6px; }
+  .hours i { height:16px; border-radius:3px; background:rgba(255,255,255,.08); }
+  .hours i.down { background:rgba(255,255,255,.04); } .hours i.na { background:rgba(255,255,255,.12); }
+  .hours i.cur { outline:2px solid var(--moon); outline-offset:1px; }
+  .hlab { display:flex; justify-content:space-between; font-size:.65rem; color:var(--dim); margin-top:3px; }
+  #sStats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; margin-top:10px; }
+  #sStats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  #sStats span { display:block; font-size:.7rem; color:var(--dim); } #sStats b { font-weight:500; font-variant-numeric:tabular-nums; }
+  #evType { flex:3; padding:0 8px; min-height:44px; }
+  .frow { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
+  .fl { display:flex; align-items:center; gap:8px; } .fl b { width:68px; flex:none; } .fl .em { font-size:1.2rem; }
+  .fl .tmp { font-size:.85rem; font-variant-numeric:tabular-nums; flex:1; }
+  .rate { font-size:.75rem; font-weight:600; padding:3px 9px; border-radius:8px; background:rgba(255,255,255,.08); }
+  .rate.good { background:var(--good); } .rate.fair { background:var(--fair); } .rate.poor { background:var(--poor); }
+  .fsub { font-size:.8rem; margin-top:3px; }
+  .link { background:none; border:none; color:#a9c4ff; padding:0; margin-top:8px; min-height:36px; }
+  #fCams img { width:100%; aspect-ratio:600/399; object-fit:cover; border-radius:12px; display:block; background:var(--card); }
+  .field { display:flex; gap:6px; } .field input { flex:1; padding:0 12px; min-height:44px; font-size:16px; }
+  .res { display:block; width:100%; text-align:left; margin-top:6px; }
+  label.tg { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); }
+  label.tg input { width:22px; height:22px; accent-color:#f4ecd2; }
+
+  /* scan */
+  #v-scan { position:fixed; inset:0; max-width:none; padding:0; background:#000; touch-action:none; }
+  #v-scan.on { display:block; }
+  #cam, #scanCv { position:absolute; inset:0; width:100%; height:100%; }
+  #cam { object-fit:cover; }
+  .scanTop { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px;
+             padding:max(10px, env(safe-area-inset-top)) 10px 10px; background:linear-gradient(rgba(0,0,0,.55), transparent); }
+  .scanTop a, .scanTop button { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:22px;
+             background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.25); color:#fff; text-decoration:none; font-size:1.1rem; padding:0; flex:none; }
+  #camBtn.on { background:#f4ecd2; color:#111; }
+  #scanInfo { flex:1; font-size:.78rem; color:rgba(255,255,255,.85); text-align:center; }
+  #scanHint { position:absolute; left:16px; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); text-align:center; font-size:.85rem;
+              color:rgba(255,255,255,.75); text-shadow:0 1px 4px #000; }
 </style>
 </head>
 <body>
-<canvas id="space"></canvas>
-<div id="finder" hidden>
-  <div id="fTitle">Point the back of your phone at the sky</div>
-  <svg id="fArrow" viewBox="-60 -60 120 120"><circle r="56" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/>
-    <g id="fRot"><path d="M0,-46 L16,-14 L6,-14 L6,30 L-6,30 L-6,-14 L-16,-14 Z" fill="#f4e7c3"/></g>
-    <circle id="fDot" r="10" fill="#f4e7c3" opacity="0"/></svg>
-  <div id="fText">Waiting for compass…</div>
-  <div id="fSub"></div>
-  <button id="fClose">Close</button>
-</div>
-<div class="wrap">
-  <header>
-    <div id="today"><span id="todayClock">--:--</span><span id="todayDate"></span></div>
-    <div id="todayWx">…</div>
-  </header>
-  <h2 style="margin-top:4px">Moon-viewing outlook <span id="wxSrc"></span> <span style="text-transform:none;letter-spacing:0;font-weight:400">· click a day to keep the same clock time on that day</span></h2>
-  <div id="outlook" style="margin-bottom:14px"><div style="color:var(--dim)">Loading forecast…</div></div>
-  <div id="skyWrap">
-    <div id="skyInfo"><div id="when">--:--</div><div id="headline">…</div><div id="eventBanner"></div></div>
-    <div id="skyScroll"><svg id="sky" viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg"></svg></div>
-    <button class="edge" id="edgeL" hidden></button><button class="edge" id="edgeR" hidden></button>
+<nav id="menu" hidden>
+  <a href="#sky">Sky &amp; time travel</a>
+  <a href="#forecast">10-day forecast</a>
+  <a href="#events">Events &amp; eclipses</a>
+  <a href="#settings">Location &amp; settings</a>
+  <button id="installBtn" hidden>Install app</button>
+</nav>
+
+<section id="v-home" class="view">
+  <div class="top"><span id="hLoc">…</span><button id="menuBtn" aria-label="Menu">☰</button></div>
+  <div id="hAnswer">Finding the Moon…</div>
+  <div id="hSub"></div>
+  <canvas id="dome" class="dial" aria-label="Sky dial: centre is overhead, edge is the horizon"></canvas>
+  <div class="dialnote">Centre = overhead · edge = horizon · arrow = where it's heading</div>
+  <button id="scanBtn" class="big" onclick="location.hash='#scan'">Scan the sky with your phone</button>
+  <h2>MOON VIEWING, NEXT 7 DAYS</h2>
+  <div id="days"></div>
+  <div class="legend"><span style="--c:var(--good)">Good</span><span style="--c:var(--fair)">Fair</span><span style="--c:var(--poor)">Poor</span><span id="wxNote"></span></div>
+  <h2>NEXT EVENT</h2>
+  <div id="nextEv"></div>
+</section>
+
+<section id="v-sky" class="view">
+  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Sky &amp; time travel</span></div>
+  <div id="sWhen"></div>
+  <div id="sAnswer"></div>
+  <canvas id="dome2" class="dial" aria-label="Sky dial; drag sideways to move through time"></canvas>
+  <div class="dialnote">Drag the dial sideways to move through time</div>
+  <input id="sSlider" type="range" min="0" max="1435" step="5" aria-label="Time of day">
+  <div class="row"><button id="sPrevD">‹ Day</button><button id="sPlay" aria-label="Play">▶</button><button id="sNow">Now</button><button id="sNextD">Day ›</button></div>
+  <div class="hours" id="sHours"></div>
+  <div class="hlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+  <div class="row">
+    <button id="evPrev" aria-label="Previous">‹</button>
+    <select id="evType" aria-label="Jump to">
+      <option value="rise">Moonrise</option><option value="set">Moonset</option>
+      <option value="full">Full moon</option><option value="new">New moon</option>
+      <option value="super">Supermoon</option>
+      <option value="lunarVis">Lunar eclipse (visible here)</option><option value="solarVis">Solar eclipse (visible here)</option>
+      <option value="notable" selected>Any highlight</option>
+    </select>
+    <button id="evNext" aria-label="Next">›</button>
   </div>
-  <svg id="strip" viewBox="0 0 1000 86" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="sEvents"></div>
+  <div id="sStats"></div>
+</section>
 
-  <div class="controls">
-    <div class="group">
-      <button id="playBtn" title="Play / pause (space)">▶<span class="t"> Play</span></button>
-      <select id="speed" title="Playback speed">
-        <option value="300">5 min/s</option>
-        <option value="1800" selected>30 min/s</option>
-        <option value="7200">2 h/s</option>
-        <option value="86400">1 day/s</option>
-      </select>
-    </div>
-    <div class="group">
-      <button id="dMinus" title="Previous day (Shift+←)">◀◀<span class="t"> Day</span></button>
-      <button id="hMinus" title="Back 1 hour (←)">◀<span class="t"> 1h</span></button>
-    </div>
-    <input id="slider" type="range" min="0" max="1435" step="5">
-    <div class="group">
-      <button id="hPlus" title="Forward 1 hour (→)"><span class="t">1h </span>▶</button>
-      <button id="dPlus" title="Next day (Shift+→)"><span class="t">Day </span>▶▶</button>
-    </div>
-    <input id="datePick" type="date">
-    <button id="nowBtn">Now</button>
-    <button id="findBtn" title="Use the phone's compass to point at the Moon">🧭<span class="t"> Find</span></button>
-    <button id="installBtn" style="display:none">⤓ Install app</button>
-  </div>
-  <div class="controls">
-    <span style="color:var(--dim);font-size:.85rem">Jump to</span>
-    <div class="group">
-      <button id="evPrev" title="Previous (,)">◀</button>
-      <select id="evType">
-        <option value="rise">Moonrise</option>
-        <option value="set">Moonset</option>
-        <option value="full">Full moon</option>
-        <option value="new">New moon</option>
-        <option value="quarter">Quarter moon</option>
-        <option value="super">Supermoon</option>
-        <option value="lunarVis">Lunar eclipse (visible here)</option>
-        <option value="lunar">Lunar eclipse (anywhere)</option>
-        <option value="solarVis">Solar eclipse (visible here)</option>
-        <option value="solar">Solar eclipse (anywhere)</option>
-        <option value="notable" selected>Any highlight</option>
-        <option value="clear">Next clear moon view (forecast)</option>
-      </select>
-      <button id="evNext" title="Next (.)">▶</button>
-    </div>
-    <label style="margin-left:auto;font-size:.85rem;color:var(--dim);display:flex;gap:6px;align-items:center;cursor:pointer">
-      <input type="checkbox" id="starChk" style="padding:0"> Stars</label>
-    <label style="font-size:.85rem;color:var(--dim);display:flex;gap:6px;align-items:center;cursor:pointer">
-      <input type="checkbox" id="constChk" style="padding:0"> Constellation lines</label>
-  </div>
-  <div class="hint">Drag the Moon or Sun along its path, or scroll on the sky to move ±15 min (Shift: ±1 day). Click or drag the timeline. Keys: space play/pause, ← → hour, Shift+← → day, , . previous/next event, N now.</div>
+<section id="v-forecast" class="view">
+  <div class="bar"><a href="#" aria-label="Back">‹</a><span>10-day Moon viewing forecast</span></div>
+  <div id="fList"></div>
+  <div id="fCams"></div>
+  <p class="dim small" id="fCredit"></p>
+</section>
 
-  <div class="stats">
-    <div class="stat"><div class="k">Altitude</div><div class="v" id="sAlt">–</div></div>
-    <div class="stat"><div class="k">Azimuth</div><div class="v" id="sAz">–</div></div>
-    <div class="stat"><div class="k">Phase</div><div class="v" id="sPhase">–</div></div>
-    <div class="stat"><div class="k">Illuminated</div><div class="v" id="sIllum">–</div></div>
-    <div class="stat"><div class="k">Moonrise</div><div class="v" id="sRise">–</div></div>
-    <div class="stat"><div class="k">Moonset</div><div class="v" id="sSet">–</div></div>
-    <div class="stat"><div class="k">Distance</div><div class="v" id="sDist">–</div></div>
-    <div class="stat"><div class="k">Weather</div><div class="v" id="sWx">–</div></div>
-  </div>
+<section id="v-events" class="view">
+  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Events &amp; eclipses</span></div>
+  <div id="eList"></div>
+  <p class="dim small">Times for your location. Eclipse times are accurate to about a minute.</p>
+</section>
 
-  <div id="camWrap" style="display:none">
-    <h2>Live webcam check <span id="camNote" style="text-transform:none;letter-spacing:0"></span></h2>
-    <div id="cams" style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;max-width:900px"></div>
-  </div>
+<section id="v-settings" class="view">
+  <div class="bar"><a href="#" aria-label="Back">‹</a><span>Location &amp; settings</span></div>
+  <h2>LOCATION</h2>
+  <p id="stLoc"></p>
+  <button id="stGeo" style="width:100%">Use my current location</button>
+  <div class="field" style="margin-top:8px"><input id="stQ" placeholder="Search a place" autocomplete="off"><button id="stGo">Search</button></div>
+  <div id="stRes" class="dim small"></div>
+  <h2>SCAN MODE</h2>
+  <label class="tg">Show stars <input type="checkbox" id="stStars"></label>
+  <label class="tg">Show constellation lines <input type="checkbox" id="stLines"></label>
+  <h2>ABOUT</h2>
+  <p class="dim small">Moon and Sun positions, phases and eclipses are calculated on your phone (Meeus, <i>Astronomical Algorithms</i>).
+    Weather from <a href="https://www.yr.no" target="_blank" rel="noopener">MET Norway / yr.no</a> (CC BY 4.0).
+    Stars from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> © Olaf Frohn (BSD).
+    Desktop version with the full panorama: <a href="home.html">home.html</a>.</p>
+</section>
 
-
-  <h2>Upcoming highlights</h2>
-  <div id="highlights"></div>
-
-  <footer>
-    <div class="locrow">
-      <span id="loc">–</span>
-      <button id="changeLoc">Change location</button>
-    </div>
-    <div id="locPanel">
-      <input id="placeQ" placeholder="Search a place…" style="width:220px">
-      <button id="placeGo">Search</button>
-      <button id="geoBtn">Use device location</button>
-      <span style="margin-left:8px">or lat <input id="latIn" type="number" step="0.01" style="width:90px"> lon <input id="lonIn" type="number" step="0.01" style="width:90px"></span>
-      <button id="saveLoc">Save</button>
-      <div id="searchRes"></div>
-    </div>
-    <div>Times are in your computer's time zone. Astronomy is calculated in this page (Meeus lunar theory); eclipse times ±a few minutes.
-      Weather: <span id="wxCredit">–</span></div>
-  </footer>
-</div>
+<section id="v-scan" class="view">
+  <video id="cam" playsinline muted></video>
+  <canvas id="scanCv"></canvas>
+  <div class="scanTop"><a href="#" aria-label="Close">✕</a><span id="scanInfo"></span><button id="camBtn" aria-label="Camera">📷</button></div>
+  <div id="scanHint"></div>
+</section>
 
 <script>
 "use strict";
+{
 /* =============================== Astronomy =============================== */
 const PI = Math.PI, rad = PI / 180, dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, HOUR = 36e5, MIN = 6e4;
 const e = rad * 23.4397;
@@ -528,13 +479,6 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 
-/* =============================== State =============================== */
-// Default place used until you pick one (edit here to change it permanently, independent of browser storage)
-const DEFAULT_LOC = { lat: 63.4305, lon: 10.3951, name: "Trondheim" };
-let loc = store.get("moonLoc2") || (store.get("moonLoc") ? { ...store.get("moonLoc"), name: "Saved location" } : null);
-let viewT = Date.now(), live = true, events = [], wx = null;
-
-/* =============================== Events list =============================== */
 function eclipseLabel(ev) {
   if (ev.kind === "lunar") {
     const tn = { total: "Total lunar eclipse", partial: "Partial lunar eclipse", penumbral: "Penumbral lunar eclipse" }[ev.ecl];
@@ -577,24 +521,6 @@ function matches(ev, kind) {
   }
   return false;
 }
-function hop(dir) {
-  const kind = document.getElementById("evType").value;
-  let target = null;
-  if (kind === "rise" || kind === "set") target = findCrossing(viewT, dir, kind, loc.lat, loc.lon);
-  else if (kind === "clear") target = findClear(dir);
-  else {
-    const list = events.filter(ev => matches(ev, kind));
-    target = dir > 0 ? (list.find(ev => ev.t > viewT + 60e3) || {}).t : ([...list].reverse().find(ev => ev.t < viewT - 60e3) || {}).t;
-  }
-  if (target != null) setView(target);
-  else flash(kind === "clear" ? "No clear moon-viewing hour in the forecast in that direction" : "No more events of that type in range");
-}
-function flash(msg) {
-  const h = document.getElementById("headline"), old = h.innerHTML;
-  h.innerHTML = `<span style="color:#ffb3a0">${esc(msg)}</span>`;
-  setTimeout(() => render(), 1800);
-}
-
 /* =============================== Weather =============================== */
 const SYM = [
   [/thunder/, "⛈️"], [/snow/, "🌨️"], [/sleet/, "🌨️"], [/showers/, "🌦️"], [/rain/, "🌧️"], [/fog/, "🌫️"],
@@ -703,26 +629,6 @@ function findClear(dir) {
   }
   return null;
 }
-function afterWeather() {
-  const c = document.getElementById("wxCredit"), src = document.getElementById("wxSrc");
-  if (!wx || wx.source === "none") {
-    c.innerHTML = `unavailable (${esc((wx && wx.errors || []).join("; ") || "no response")}).`;
-    src.textContent = "– forecast unavailable";
-  } else if (wx.source === "met") {
-    c.innerHTML = `Data from <a href="https://www.yr.no" target="_blank" rel="noopener">MET Norway / yr.no</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (scored and summarised for this page). Updated ${fmtTime(wx.fetched)}.`;
-    src.textContent = "– yr.no / MET Norway";
-  } else {
-    c.innerHTML = `MET Norway Nordic model (the model behind yr.no) via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The direct yr.no API didn't answer from this page${wx.metError ? " (" + esc(wx.metError) + ")" : ""}. Updated ${fmtTime(wx.fetched)}.`;
-    src.textContent = "– MET Nordic model via Open-Meteo";
-  }
-  renderOutlook(); renderTop(); render();
-}
-
-/* =============================== Drawing =============================== */
-const W = 1000, H = 400, TOP = 10, BOT = H - 6, HZ = 282; // sky 90°→0° above HZ, ground 0°→−90° below (compressed)
-const X = az => az / 360 * W;               // N at edges, S centred (facing south)
-const Y = alt => alt >= 0 ? HZ - Math.min(alt, 90) / 90 * (HZ - TOP) : HZ + Math.min(-alt, 90) / 90 * (BOT - HZ);
-
 function moonDiskSVG(cx, cy, r, illum, rotDeg, glow = true) {
   const k = illum.fraction, rx = r * Math.abs(1 - 2 * k), sweepTerm = k > 0.5 ? 1 : 0;
   const lit = `M 0 ${-r} A ${r} ${r} 0 0 1 0 ${r} A ${rx} ${r} 0 0 ${sweepTerm} 0 ${-r} Z`;
@@ -731,179 +637,6 @@ function moonDiskSVG(cx, cy, r, illum, rotDeg, glow = true) {
     <circle r="${r}" fill="#2a2d38"/><path d="${lit}" fill="#f4ecd2"/>
     <circle r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/></g>`;
 }
-function polylines(pts, stroke, dash, width = 1.5) {
-  const segs = []; let cur = [], px = null;
-  for (const [x, y] of pts) {
-    if (px !== null && Math.abs(x - px) > W / 2) { segs.push(cur); cur = []; }
-    cur.push(`${x.toFixed(1)},${y.toFixed(1)}`); px = x;
-  }
-  segs.push(cur);
-  return segs.filter(s => s.length > 1).map(s => `<polyline points="${s.join(" ")}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}"/>`).join("");
-}
-
-function drawSky(t) {
-  const { lat, lon } = loc, now = new Date(t);
-  const mp = moonPosition(now, lat, lon), sp = sunPosition(now, lat, lon), il = moonIllumination(now);
-  const mAz = azNorth(mp.azimuth), mAlt = mp.altitude / rad, sAz = azNorth(sp.azimuth), sAlt = sp.altitude / rad;
-  const sky = skyColors(sAlt);
-
-  // Moon pass containing / following t
-  const STEP = 10 * MIN, altAt = x => moonPosition(new Date(x), lat, lon).altitude;
-  let tS = t, tE = t;
-  if (altAt(t) > 0) {
-    while (tE < t + 20 * HOUR && altAt(tE + STEP) > 0) tE += STEP;
-    const back = Math.max(3 * HOUR, 23 * HOUR - (tE - t));
-    while (tS > t - back && altAt(tS - STEP) > 0) tS -= STEP;
-  } else {
-    tS = t - 6 * HOUR;
-    while (tE < t + 30 * HOUR && altAt(tE) <= 0) tE += STEP;
-    while (tE < t + 48 * HOUR && altAt(tE + STEP) > 0) tE += STEP;
-    tE = Math.min(tE, tS + 23 * HOUR);
-  }
-  tS -= STEP; tE += STEP;
-  const mPts = [];
-  for (let x = tS; x <= tE; x += STEP) { const p = moonPosition(new Date(x), lat, lon); mPts.push([X(azNorth(p.azimuth)), Y(p.altitude / rad)]); }
-  let ticks = "";
-  for (let x = Math.ceil(tS / HOUR) * HOUR; x <= tE; x += HOUR) {
-    const d = new Date(x); if (d.getHours() % 2 || Math.abs(x - t) < 40 * MIN) continue;
-    const p = moonPosition(d, lat, lon), px = X(azNorth(p.azimuth)), py = Y(p.altitude / rad), op = p.altitude > 0 ? 1 : 0.55;
-    if (Math.abs(py - HZ) < 8) continue;
-    ticks += `<g opacity="${op}"><circle cx="${px}" cy="${py}" r="2.2" fill="rgba(244,236,210,.6)"/><text x="${px}" y="${py - 7}" fill="rgba(244,236,210,.6)" font-size="10" text-anchor="middle">${fmtTime(x)}</text></g>`;
-  }
-  // Sun path for the whole selected day
-  const d0 = startOfDay(t), d1 = addDays(d0, 1), sPts = [];
-  let sTicks = "";
-  for (let x = d0; x <= d1; x += STEP) { const p = sunPosition(new Date(x), lat, lon); sPts.push([X(azNorth(p.azimuth)), Y(p.altitude / rad)]); }
-  for (let x = d0; x < d1; x += HOUR) {
-    const d = new Date(x); if (d.getHours() % 2 || Math.abs(x - t) < 40 * MIN) continue;
-    const p = sunPosition(d, lat, lon), px = X(azNorth(p.azimuth)), py = Y(p.altitude / rad);
-    if (py > Y(0) - 2) continue;
-    sTicks += `<circle cx="${px}" cy="${py}" r="2" fill="rgba(255,213,90,.7)"/><text x="${px}" y="${py + 14}" fill="rgba(255,213,90,.6)" font-size="10" text-anchor="middle">${fmtTime(x)}</text>`;
-  }
-
-  let grid = "";
-  for (let a = -30; a >= -60; a -= 30) grid += `<line x1="0" x2="${W}" y1="${Y(a)}" y2="${Y(a)}" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 6"/><text x="${W - 8}" y="${Y(a) - 3}" fill="rgba(255,255,255,.28)" font-size="9" text-anchor="end">${a}°</text>`;
-  let gridSky = "";
-  for (let a = 15; a <= 75; a += 15) gridSky += `<line x1="0" x2="${W}" y1="${Y(a)}" y2="${Y(a)}" stroke="rgba(255,255,255,.07)"/><text x="${W - 8}" y="${Y(a) - 3}" fill="rgba(255,255,255,.35)" font-size="10" text-anchor="end">${a}°</text>`;
-  let comp = "";
-  for (let a = 0; a <= 360; a += 22.5) {
-    const main = a % 90 === 0, mid = a % 45 === 0, lbl = DIRS[Math.round(a / 22.5) % 16];
-    comp += `<line x1="${X(a)}" x2="${X(a)}" y1="${Y(0)}" y2="${Y(0) + (main ? 12 : 6)}" stroke="rgba(255,255,255,.5)"/>`;
-    if (main || mid) comp += `<text x="${Math.min(Math.max(X(a), 10), W - 10)}" y="${Y(0) + (main ? 28 : 22)}" fill="rgba(255,255,255,${main ? .9 : .55})" font-size="${main ? 15 : 11}" font-weight="${main ? 600 : 400}" text-anchor="middle">${lbl}</text>`;
-  }
-  comp += `<text x="${W / 2}" y="${Y(0) + 46}" fill="rgba(255,255,255,.35)" font-size="10" text-anchor="middle">▲ your desk faces south</text>`;
-  const sunSvg = `<g opacity="${sAlt > 0 ? 1 : 0.5}"><circle cx="${X(sAz)}" cy="${Y(sAlt)}" r="9" fill="${sAlt > 0 ? "#ffd55a" : "none"}" stroke="#ffd55a" stroke-width="1.5" ${sAlt > 0 ? "" : 'stroke-dasharray="2 2"'}/>
-    <text x="${X(sAz)}" y="${Y(sAlt) + (Math.hypot(X(sAz) - X(mAz), Y(sAlt) - Y(mAlt)) < 60 ? 36 : -15)}" fill="#ffd55a" font-size="11" text-anchor="middle">Sun ${sAlt.toFixed(0)}°</text></g>`;
-  const rot = -(il.angle - mp.parallacticAngle) / rad - 90;
-  const mx = X(mAz), my = Y(mAlt);
-  const moonSvg = `<g opacity="${mAlt > 0 ? 1 : 0.6}">` + moonDiskSVG(mx, my, 20, il, rot, mAlt > 0) + `</g>` +
-    `${mAlt > 0 ? `<line x1="${mx}" x2="${mx}" y1="${my + 26}" y2="${Y(0)}" stroke="rgba(244,236,210,.25)" stroke-dasharray="2 4"/>` : ""}
-     <text x="${mx}" y="${my - 30}" fill="#f4ecd2" font-size="13" font-weight="600" text-anchor="middle">${mAlt.toFixed(1)}°</text>`;
-  const stars = starLayer(now, lat, lon, sAlt, mAlt, il.fraction, wxAt(t));
-  // Eclipse visuals: magnified solar inset; reddened Moon in Earth's umbra
-  let eclSvg = "", moonTint = "";
-  {
-    const mg = moonPosition(now, lat, lon, true), sg = sunPosition(now, lat, lon, true);
-    const ss = 959.63 / 3600 * rad / sg.R, sm = Math.asin(1737.4 / mg.distance);
-    const sep = angSep(mg.azimuth, mg.altitude, sg.azimuth, sg.altitude);
-    if (sep < 1.6 * (sm + ss) && sg.altitude > -0.6 * rad) {
-      const k = 34 / ss, ox = W - 140, cx = ox + 58, cy = 108;
-      const dAz = wrapPi(mg.azimuth - sg.azimuth) * Math.cos(sg.altitude), dAlt = mg.altitude - sg.altitude;
-      const obsc = circleOverlap(ss, sm, sep) / (PI * ss * ss);
-      eclSvg = `<g><rect x="${ox}" y="50" width="116" height="132" rx="10" fill="rgba(0,0,0,.45)"/>
-        <clipPath id="sunClip"><circle cx="${cx}" cy="${cy}" r="34"/></clipPath>
-        <circle cx="${cx}" cy="${cy}" r="${34 * 1.5}" fill="url(#glowSun)"/>
-        <circle cx="${cx}" cy="${cy}" r="34" fill="#ffd55a"/>
-        <circle cx="${cx + dAz * k}" cy="${cy - dAlt * k}" r="${sm * k}" fill="#1b1e27"/>
-        <text x="${cx}" y="172" fill="#fff" font-size="11" text-anchor="middle">${obsc > 0 ? Math.round(obsc * 100) + "% covered" : "near miss"}</text></g>`;
-    }
-    const d = toDays(now), sc = sunCoords(d), mc = moonCoords(d);
-    const pm = Math.asin(6378.14 / mc.dist), ps = 8.794 / 3600 * rad / sc.R, ssg = 959.63 / 3600 * rad / sc.R, smg = Math.asin(1737.4 / mc.dist);
-    const umb = 1.02 * (pm + ps - ssg), pen = 1.02 * (pm + ps + ssg), gsep = angSep(mc.lon, mc.lat, sc.lon + PI, 0);
-    if (gsep < pen + smg) {
-      const fu = circleOverlap(smg, umb, gsep) / (PI * smg * smg), fp = circleOverlap(smg, pen, gsep) / (PI * smg * smg);
-      moonTint = `<circle cx="${X(mAz)}" cy="${Y(mAlt)}" r="20" fill="rgb(150,45,20)" opacity="${(0.8 * fu).toFixed(2)}"/>
-                  <circle cx="${X(mAz)}" cy="${Y(mAlt)}" r="20" fill="#000" opacity="${(0.25 * fp).toFixed(2)}"/>`;
-    }
-  }
-  const w = wxAt(t);
-  const ec = effCloud(w);
-  const cloudLayer = w ? `<rect width="${W}" height="${HZ}" fill="url(#cloudG)" opacity="${(ec / 100 * 0.75).toFixed(2)}"/>
-     ${w.high ? `<rect width="${W}" height="${HZ}" fill="#dfe6f2" opacity="${(w.high / 100 * 0.12).toFixed(2)}"/>` : ""}
-     <text x="${W - 8}" y="22" fill="rgba(255,255,255,.8)" font-size="13" text-anchor="end">${symEmoji(w.sym, sAlt < -3)} ${Math.round(ec)}% effective cloud</text>
-     ${w.high != null ? `<text x="${W - 8}" y="38" fill="rgba(255,255,255,.55)" font-size="10" text-anchor="end">low ${Math.round(w.low)}% · mid ${Math.round(w.mid)}% · high ${Math.round(w.high)}%</text>` : ""}` : "";
-
-  document.getElementById("sky").innerHTML = `
-    <defs>
-      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bot}"/></linearGradient>
-      <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121722" stop-opacity=".92"/><stop offset="1" stop-color="#05070c" stop-opacity=".97"/></linearGradient>
-      <linearGradient id="cloudG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d93a3"/><stop offset="1" stop-color="#5c6170"/></linearGradient>
-      <radialGradient id="glowSun"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
-      <radialGradient id="glow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="${W}" height="${H}" fill="url(#skyG)"/>
-    ${stars}${gridSky}${cloudLayer}
-    <rect x="0" y="${HZ}" width="${W}" height="${H - HZ}" fill="url(#gnd)"/>
-    ${grid}
-    <line x1="0" x2="${W}" y1="${HZ}" y2="${HZ}" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>
-    ${comp}
-    ${polylines(sPts, "rgba(255,213,90,.45)", "1 4", 1.6)}${sTicks}
-    ${polylines(mPts, "rgba(244,236,210,.45)", "3 5")}${ticks}
-    ${sunSvg}${moonSvg}${moonTint}${eclSvg}
-    ${mAlt < 0 ? `<text x="${W - 10}" y="${H - 12}" fill="rgba(255,255,255,.55)" font-size="12" text-anchor="end">Moon ${(-mAlt).toFixed(0)}° below the horizon</text>` : ""}`;
-  skyMarks = { mx: X(mAz), my: Y(mAlt), sx: X(sAz), sy: Y(sAlt) };
-  if (typeof updateEdges === "function") requestAnimationFrame(updateEdges);
-  return { mp, sp, il, mAz, mAlt, sAlt, w };
-}
-
-const STRIP = { w: 1000, g: 66 }; // timeline drawn at real pixel width so text stays readable on phones
-function drawStrip(t) {
-  const el = document.getElementById("strip");
-  STRIP.w = Math.max(320, Math.round(el.clientWidth || 1000)); STRIP.g = STRIP.w < 600 ? 50 : 66;
-  el.setAttribute("viewBox", `0 0 ${STRIP.w} 86`);
-  const W = STRIP.w, SG = STRIP.g;
-  const d0 = startOfDay(t), d1 = addDays(d0, 1), span = d1 - d0, xs = x => SG + (x - d0) / span * (W - SG);
-  const top = 3, h1 = 44, cTop = top + h1 + 3, cH = 12, scTop = cTop + cH + 3, scH = 9, lblY = 83;
-  const xw = (W - SG) * HOUR / span;
-  let s = "";
-  const lab = (y, txt) => `<text x="6" y="${y}" fill="rgba(255,255,255,.55)" font-size="10">${txt}</text>`;
-  s += lab(top + 20, "Moon") + `<text x="6" y="${top + 32}" fill="rgba(255,255,255,.35)" font-size="8">vs horizon</text>`;
-  s += lab(cTop + 10, "Cloud") + lab(scTop + 8, "Viewing");
-  const STEP = 10 * MIN, moonPts = [];
-  for (let x = d0; x < d1; x += STEP) {
-    const sa = sunPosition(new Date(x + STEP / 2), loc.lat, loc.lon).altitude / rad;
-    const col = sa > 0 ? "#3b5f8f" : sa > -6 ? "#2a3c63" : sa > -12 ? "#1a2546" : "#0c1124";
-    s += `<rect x="${xs(x).toFixed(1)}" y="${top}" width="${((W - SG) * STEP / span + 0.6).toFixed(2)}" height="${h1}" fill="${col}"/>`;
-  }
-  const hz = top + h1 * 0.62, sy = a => a >= 0 ? hz - a / 90 * (hz - top) : hz + Math.min(-a, 90) / 90 * (top + h1 - hz);
-  for (let x = d0; x <= d1; x += STEP) moonPts.push([xs(x), sy(moonPosition(new Date(x), loc.lat, loc.lon).altitude / rad)]);
-  const pathD = moonPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" L ");
-  s += `<clipPath id="aboveHz"><rect x="${SG}" y="${top}" width="${W - SG}" height="${hz - top}"/></clipPath>
-        <rect x="${SG}" y="${hz}" width="${W - SG}" height="${top + h1 - hz}" fill="rgba(0,0,0,.35)"/>
-        <path d="M ${pathD} L ${W},${hz} L ${SG},${hz} Z" fill="rgba(244,236,210,.3)" clip-path="url(#aboveHz)"/>
-        <path d="M ${pathD}" fill="none" stroke="rgba(244,236,210,.8)" stroke-width="1.2"/>
-        <line x1="${SG}" x2="${W}" y1="${hz}" y2="${hz}" stroke="rgba(255,255,255,.4)"/>`;
-  let anyWx = false;
-  for (let x = d0; x < d1; x += HOUR) {
-    const w = wxAt(x + 30 * MIN), bx = xs(x) + 1, bw = xw - 2;
-    if (w) {
-      anyWx = true;
-      const ec = effCloud(w);
-      // one row: grey = effective cloud; pale band on top = thin high cloud the Moon shines through
-      s += `<rect x="${bx}" y="${cTop}" width="${bw}" height="${cH}" fill="rgba(150,158,175,${(0.08 + 0.85 * ec / 100).toFixed(2)})"><title>${fmtTime(x)}: ${Math.round(ec)}% effective (low ${Math.round(w.low ?? 0)} · mid ${Math.round(w.mid ?? 0)} · high ${Math.round(w.high ?? 0)})${w.precip > 0.05 ? ` · ${w.precip.toFixed(1)} mm` : ""}</title></rect>`;
-      if (w.high > 20) s += `<rect x="${bx}" y="${cTop}" width="${bw}" height="2" fill="rgba(220,230,250,${(w.high / 100 * 0.7).toFixed(2)})"/>`;
-      if (w.precip > 0.1) s += `<rect x="${bx}" y="${cTop + cH - 3}" width="${bw}" height="3" fill="rgba(110,180,255,${Math.min(1, 0.4 + w.precip / 2).toFixed(2)})"/>`;
-    }
-    const v = viewScore(x + 30 * MIN);
-    s += `<rect x="${bx}" y="${scTop}" width="${bw}" height="${scH}" rx="2" fill="${v.moonUp ? scoreColor(v.score) : "rgba(255,255,255,.05)"}"/>`;
-    if (new Date(x).getHours() % (W < 600 ? 6 : 3) === 0) s += `<text x="${xs(x) + 2}" y="${lblY}" fill="rgba(255,255,255,.5)" font-size="10">${fmtTime(x)}</text>`;
-  }
-  if (!anyWx) s += `<text x="${SG + (W - SG) / 2}" y="${cTop + 9}" fill="rgba(255,255,255,.4)" font-size="9" text-anchor="middle">no forecast for this day (≈10 days ahead)</text>`;
-  const cx = xs(t);
-  s += `<line x1="${cx}" x2="${cx}" y1="0" y2="${scTop + scH + 2}" stroke="#f4e7c3" stroke-width="2"/>`;
-  document.getElementById("strip").innerHTML = s;
-}
-
 // Like yr: orange above 0 °C, blue at or below
 const tempSpan = v => { const r = Math.round(v); return `<span style="color:${r > 0 ? "#ffc9a0" : "#9fd0ff"}">${r}°</span>`; };
 function daySummary(d) {
@@ -923,442 +656,527 @@ function daySummary(d) {
   const label = cloudN ? scoreLabel(maxSc) : upMin === 0 ? "No moon" : hasWx ? "Moon down" : "No data";
   return { tmin: isFinite(tmin) ? tmin : null, tmax: isFinite(tmax) ? tmax : null, best, cloudN, cloudAvg: cloudN ? cloudSum / cloudN : null, upMin, score: cloudN ? maxSc : null, label, hasWx };
 }
-function renderTop() {
-  const now = Date.now(), el = document.getElementById("todayWx");
-  if (!loc) return;
-  const w = wxAt(now), sd = daySummary(startOfDay(now));
-  const night = sunPosition(new Date(now), loc.lat, loc.lon).altitude < -3 * rad;
-  let lo = sd.tmin, hi = sd.tmax;
-  if (w && w.temp != null && lo != null) { lo = Math.min(lo, w.temp); hi = Math.max(hi, w.temp); } // range always includes the current reading
-  const rng = lo != null ? ` <span class="sub">(${Math.round(lo)}° to ${Math.round(hi)}°)</span>` : "";
-  const wxTxt = w ? `${symEmoji(w.sym, night)} ${w.temp != null ? w.temp.toFixed(0) + "°C" : ""}${rng} · ${Math.round(effCloud(w))}% effective cloud${w.precip > 0.05 ? ` · ${w.precip.toFixed(1)} mm/h` : " · dry"}` : `<span class="sub">weather loading / unavailable</span>`;
-  const moonTxt = sd.upMin === 0 ? "No moon today" : sd.best ? `Moon viewing today: <b style="color:#8fe0ad">${sd.label}</b>, best ${fmtTime(sd.best.a)}–${fmtTime(sd.best.b)}`
-    : sd.cloudN ? `Moon viewing today: <b>${sd.label}</b> (${Math.round(sd.cloudAvg)}% eff. cloud while up)` : "";
-  el.innerHTML = `${wxTxt}<div class="sub">${moonTxt}${loc.name ? ` · ${esc(loc.name)}` : ""}</div>`;
+
+/* =============================== App state =============================== */
+const DEFAULT_LOC = { lat: 63.4305, lon: 10.3951, name: "Trondheim" };
+let loc = store.get("moonLoc2"), viewT = Date.now(), live = true, events = [], wx = null;
+let playing = false;
+const settings = Object.assign({ stars: true, lines: true }, store.get("moonAppSettings") || {});
+const saveSettings = () => store.set("moonAppSettings", settings);
+const $ = id => document.getElementById(id);
+const DAY_SHORT = t => new Date(t).toLocaleDateString([], { weekday: "short" });
+
+/* =============================== Routing =============================== */
+const VIEWS = ["home", "sky", "forecast", "events", "settings", "scan"];
+function route() {
+  let v = location.hash.replace("#", "") || "home";
+  if (!VIEWS.includes(v)) v = "home";
+  for (const n of VIEWS) $("v-" + n).classList.toggle("on", n === v);
+  $("menu").hidden = true;
+  if (v !== "scan") stopScan();
+  if (v !== "sky") setPlaying(false);
+  window.scrollTo(0, 0);
+  renderView(v);
 }
-function renderOutlook() {
-  const el = document.getElementById("outlook");
-  if (!wx || !wx.hours.length) { el.innerHTML = `<div style="color:var(--dim)">Forecast unavailable – astronomy still works.</div>`; return; }
-  const last = wx.hours[wx.hours.length - 1].t;
-  let html = "", d = startOfDay(Date.now());
-  for (let i = 0; i < 10 && d < last; i++, d = addDays(d, 1)) {
-    const sm = daySummary(d);
-    if (!sm.hasWx && !sm.cloudN) continue;
-    const upTxt = sm.upMin === 0 ? "No moon all day" : sm.upMin >= 1430 ? "Moon up all day" : `Moon up ${Math.round(sm.upMin / 60)} h`;
-    const il = moonIllumination(new Date(d + 22 * HOUR));
-    const midW = wxAt(d + 22 * HOUR) || wxAt(d + 12 * HOUR);
-    const sel = startOfDay(viewT) === d ? " sel" : "";
-    html += `<div class="day${sel}" data-d="${d}" style="${sm.upMin === 0 ? "opacity:.6" : ""}">
-      <div class="d">${i === 0 ? "Today" : fmtDate(d, { weekday: "short", day: "numeric" })}</div>
-      <div class="sym">${midW ? symEmoji(midW.sym, true) : "·"}</div>
-      <div class="temps">${sm.tmin != null ? `${tempSpan(sm.tmin)} / ${tempSpan(sm.tmax)}` : "&nbsp;"}</div>
-      <svg viewBox="-12 -12 24 24" style="width:20px;height:20px;display:inline-block">${moonDiskSVG(0, 0, 10, il, il.phase < 0.5 ? 0 : 180, false)}</svg>
-      <div class="score" style="background:${scoreColor(sm.score)}">${sm.label}</div>
-      <div class="bw one" style="color:${sm.upMin === 0 ? "#ffb3a0" : "var(--fg)"}">${upTxt}</div>
-      <div class="bw">${sm.best ? `Best ${fmtTime(sm.best.a)}–${fmtTime(sm.best.b)}` : sm.cloudN ? `${Math.round(sm.cloudAvg)}% eff. cloud` : ""}</div>
-    </div>`;
+function renderView(v = (location.hash.replace("#", "") || "home")) {
+  if (!loc) return;
+  if (v === "home") renderHome();
+  else if (v === "sky") renderSky();
+  else if (v === "forecast") renderForecast();
+  else if (v === "events") renderEvents();
+  else if (v === "settings") renderSettings();
+  else if (v === "scan") startScan();
+}
+addEventListener("hashchange", route);
+$("menuBtn").onclick = () => { $("menu").hidden = !$("menu").hidden; };
+document.addEventListener("click", e => { if (!$("menu").hidden && !e.target.closest("#menu") && e.target.id !== "menuBtn") $("menu").hidden = true; });
+function goSky(t) { viewT = t; live = false; if (location.hash !== "#sky") location.hash = "#sky"; else renderSky(); }
+
+/* =============================== Shared helpers =============================== */
+function moonNow(t) {
+  const d = new Date(t), mp = moonPosition(d, loc.lat, loc.lon), sp = sunPosition(d, loc.lat, loc.lon), il = moonIllumination(d);
+  return { mp, sp, il, mAz: azNorth(mp.azimuth), mAlt: mp.altitude / rad, sAz: azNorth(sp.azimuth), sAlt: sp.altitude / rad };
+}
+function phaseIcon(il, size = 22) {
+  return `<svg viewBox="-12 -12 24 24" width="${size}" height="${size}" style="vertical-align:-5px">${moonDiskSVG(0, 0, 10, il, il.phase < 0.5 ? 0 : 180, false)}</svg>`;
+}
+function nextRiseSet(t) {
+  return { rise: findCrossing(t, 1, "rise", loc.lat, loc.lon), set: findCrossing(t, 1, "set", loc.lat, loc.lon) };
+}
+function whenText(t) {
+  const d0 = startOfDay(Date.now()), dd = Math.round((startOfDay(t) - d0) / dayMs);
+  const day = dd === 0 ? "today" : dd === 1 ? "tomorrow" : dd === -1 ? "yesterday" : fmtDate(t);
+  return `${fmtTime(t)} ${day}`;
+}
+function answerHTML(r, tense = "is") {
+  const dir = DIRNAME[compass(r.mAz)];
+  if (r.mAlt > 0) return `The Moon ${tense} <b>${r.mAlt.toFixed(0)}° up</b> in the <b>${dir}</b>`;
+  return `The Moon ${tense} <b>below the horizon</b>`;
+}
+const scoreCls = s => s == null ? "na" : s >= 0.65 ? "good" : s >= 0.4 ? "fair" : s > 0 ? "poor" : "none";
+
+/* =============================== Sky dial (canvas) =============================== */
+// Map-style dial: centre = straight overhead, rim = horizon, N up / E right. Ring outside the rim = below the horizon.
+function setupCanvas(cv) {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function drawMoonDisk(ctx, x, y, r, il, rotRad) {
+  const k = il.fraction, rx = r * Math.abs(1 - 2 * k);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rotRad);
+  ctx.fillStyle = "#2a2d38"; ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * PI); ctx.fill();
+  ctx.fillStyle = "#f4ecd2"; ctx.beginPath();
+  ctx.arc(0, 0, r, -PI / 2, PI / 2, false);
+  ctx.ellipse(0, 0, Math.max(rx, 0.01), r, 0, PI / 2, k > 0.5 ? 3 * PI / 2 : -PI / 2, k <= 0.5);
+  ctx.fill(); ctx.restore();
+}
+function drawDial(cv, t, opts = {}) {
+  const { ctx, w, h } = setupCanvas(cv), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 * 0.76, band = R * 0.13;
+  const r = moonNow(t);
+  const pos = (alt, az) => { const rr = alt >= 0 ? R * (90 - Math.min(alt, 90)) / 90 : R + Math.min(-alt, 90) / 90 * band; return [cx + rr * Math.sin(az * rad), cy - rr * Math.cos(az * rad)]; };
+  ctx.clearRect(0, 0, w, h);
+  // below-horizon ring
+  ctx.fillStyle = "rgba(255,255,255,.035)"; ctx.beginPath(); ctx.arc(cx, cy, R + band, 0, 2 * PI); ctx.fill();
+  // sky disc coloured by daylight
+  const sky = skyColors(r.sAlt), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  g.addColorStop(0, sky.top); g.addColorStop(1, sky.bot);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.fill();
+  // stars when dark
+  if (opts.stars !== false && r.sAlt < -6) {
+    const d = toDays(new Date(t)), lst = siderealTime(d, rad * -loc.lon), phi = rad * loc.lat;
+    const lim = r.sAlt < -14 ? 4.2 : 3;
+    for (let i = 0; i < STARS.length; i += 4) {
+      const mag = STARS[i + 2] / 10; if (mag > lim) continue;
+      const hz = starHoriz(STARS[i] / 100, STARS[i + 1] / 100, d, lst, phi); if (hz.alt <= 0) continue;
+      const [x, y] = pos(hz.alt / rad, hz.az);
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.9, 0.25 + (lim - mag) / 4)})`;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, 1.6 - 0.28 * mag), 0, 2 * PI); ctx.fill();
+    }
   }
-  el.innerHTML = html;
-  el.querySelectorAll(".day").forEach(n => n.onclick = () => {
-    const cur = new Date(viewT), nd = new Date(+n.dataset.d);
-    nd.setHours(cur.getHours(), cur.getMinutes(), 0, 0); // keep clock time for day-to-day comparison
-    setView(nd.getTime());
-  });
-}
-
-function renderHighlights() {
-  const now = Date.now();
-  const list = events.filter(ev => ev.t > now - 2 * HOUR && matches(ev, "notable")).slice(0, 14);
-  document.getElementById("highlights").innerHTML = list.map(ev => {
-    let tag = "", extra = "";
-    if (ev.type === "lunar") {
-      tag = ev.vis === "full" ? `<span class="tag vis">Visible here</span>` : ev.vis === "partial" ? `<span class="tag pvis">Partly visible</span>` : `<span class="tag novis">Not visible here</span>`;
-      extra = ev.ecl !== "penumbral" && ev.umag > 0 ? ` · mag ${ev.umag.toFixed(2)}` : "";
-    } else if (ev.type === "solar") {
-      tag = ev.vis !== "none" ? `<span class="tag vis">Visible here</span>` : `<span class="tag novis">Not visible here</span>`;
-    } else {
-      tag = `<span class="tag novis">${Math.round(ev.dist).toLocaleString()} km</span>`;
+  // altitude rings + compass
+  ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1;
+  for (const a of [30, 60]) { ctx.beginPath(); ctx.arc(cx, cy, R * (90 - a) / 90, 0, 2 * PI); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = "10px system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("60°", cx + 3, cy - R / 3 + 11); ctx.fillText("30°", cx + 3, cy - 2 * R / 3 + 11);
+  ctx.font = "600 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [lab, az] of [["N", 0], ["E", 90], ["S", 180], ["W", 270]]) {
+    const rr = R + band + 11; ctx.fillStyle = lab === "N" ? "#ff9a8a" : "rgba(255,255,255,.75)";
+    ctx.fillText(lab, cx + rr * Math.sin(az * rad), cy - rr * Math.cos(az * rad));
+  }
+  ctx.strokeStyle = "rgba(255,255,255,.3)";
+  for (let az = 0; az < 360; az += 45) { const a = az * rad; ctx.beginPath(); ctx.moveTo(cx + R * Math.sin(a), cy - R * Math.cos(a)); ctx.lineTo(cx + (R + 5) * Math.sin(a), cy - (R + 5) * Math.cos(a)); ctx.stroke(); }
+  // Moon path ±12 h with direction of travel
+  if (opts.path !== false) {
+    ctx.setLineDash([2, 5]); ctx.lineWidth = 1.5;
+    let prev = null;
+    for (let x = t - 12 * HOUR; x <= t + 12 * HOUR; x += 10 * MIN) {
+      const p = moonPosition(new Date(x), loc.lat, loc.lon), alt = p.altitude / rad, q = pos(alt, azNorth(p.azimuth));
+      if (prev) { ctx.strokeStyle = alt > 0 ? "rgba(244,236,210,.55)" : "rgba(244,236,210,.18)"; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      prev = q;
     }
-    return `<div class="hl" data-t="${ev.t}"><span class="dt">${fmtDate(ev.t, { day: "numeric", month: "short", year: "numeric" })}</span><span class="t">${esc(ev.title)}${extra}</span>${tag}</div>`;
-  }).join("") || `<div style="color:var(--dim)">None found.</div>`;
-  document.querySelectorAll(".hl").forEach(n => n.onclick = () => setView(+n.dataset.t));
-}
-
-function eventBanner(t) {
-  const d0 = startOfDay(t), d1 = addDays(d0, 1);
-  const todays = events.filter(ev => (ev.t >= d0 && ev.t < d1) || (ev.type === "lunar" && ev.contacts.P4 >= d0 && ev.contacts.P1 < d1) ||
-    (ev.type === "solar" && ev.start && ev.end >= d0 && ev.start < d1));
-  const uniq = [...new Map(todays.map(e => [e.type + Math.round(e.t / HOUR), e])).values()];
-  const el = document.getElementById("eventBanner");
-  if (!uniq.length) { el.style.display = "none"; return; }
-  el.style.display = "block";
-  el.innerHTML = uniq.map(ev => {
-    let txt = `<b>${esc(ev.title)}</b> at ${fmtTime(ev.t)}`;
-    if (ev.type === "full" || ev.type === "new" || ev.type === "quarter") txt = `<b>${esc(ev.title)}</b> at ${fmtTime(ev.t)}`;
-    if (ev.type === "lunar") {
-      const c = ev.contacts;
-      txt = `<b>${esc(ev.title)}</b>: greatest at ${fmtTime(ev.t)} (Moon ${ev.maxAlt.toFixed(0)}° up here)`;
-      if (ev.ecl !== "penumbral" && c.U1) txt += ` · partial phase ${fmtTime(c.U1)}–${fmtTime(c.U4)}`;
-      if (c.U2) txt += ` · totality ${fmtTime(c.U2)}–${fmtTime(c.U3)}`;
-      if (!c.U1) txt += ` · penumbral ${fmtTime(c.P1)}–${fmtTime(c.P4)} (subtle shading only)`;
-      txt += ev.vis === "full" ? " · <span class='tag vis'>visible here</span>" : ev.vis === "partial" ? " · <span class='tag pvis'>partly visible</span>" : " · <span class='tag novis'>Moon below horizon here</span>";
+    ctx.setLineDash([]);
+    if (opts.hours) { // hour labels every 3 h
+      ctx.font = "9px system-ui, sans-serif"; ctx.fillStyle = "rgba(244,236,210,.6)";
+      for (let x = Math.ceil((t - 12 * HOUR) / (3 * HOUR)) * 3 * HOUR; x <= t + 12 * HOUR; x += 3 * HOUR) {
+        if (Math.abs(x - t) < HOUR) continue;
+        const p = moonPosition(new Date(x), loc.lat, loc.lon); if (p.altitude <= 0) continue;
+        const q = pos(p.altitude / rad, azNorth(p.azimuth)); ctx.fillText(fmtTime(x), q[0], q[1] - 8);
+      }
     }
-    if (ev.type === "solar") {
-      txt = ev.vis !== "none"
-        ? `<b>Solar eclipse</b>: ${fmtTime(ev.start)}–${fmtTime(ev.end)}, maximum ${fmtTime(ev.t)} with ${Math.round(ev.obsc * 100)}% of the Sun covered (Sun ${ev.sunAlt.toFixed(0)}° up). Never look at the Sun without proper eclipse glasses.`
-        : `<b>Solar eclipse</b> today, but not visible from your location.`;
-    }
-    return `<div class="ev">${txt} <button data-t="${ev.t}" style="padding:1px 8px;font-size:.75rem">Go</button></div>`;
-  }).join("");
-  el.querySelectorAll("button").forEach(b => b.onclick = () => setView(+b.dataset.t));
+  }
+  // Sun
+  const [sx, sy] = pos(r.sAlt, r.sAz);
+  ctx.globalAlpha = r.sAlt > 0 ? 1 : 0.45; ctx.fillStyle = "#ffd55a"; ctx.beginPath(); ctx.arc(sx, sy, R * 0.045, 0, 2 * PI); ctx.fill(); ctx.globalAlpha = 1;
+  // Moon (with glow) + direction-of-travel arrow
+  const [mx, my] = pos(r.mAlt, r.mAz), mr = R * 0.085;
+  const p2 = moonPosition(new Date(t + 40 * MIN), loc.lat, loc.lon), [ax, ay] = pos(p2.altitude / rad, azNorth(p2.azimuth));
+  const ang = Math.atan2(ay - my, ax - mx);
+  if (Math.hypot(ax - mx, ay - my) > 1) {
+    ctx.fillStyle = "rgba(244,236,210,.8)"; ctx.beginPath();
+    const tx = mx + Math.cos(ang) * (mr + 10), ty = my + Math.sin(ang) * (mr + 10);
+    ctx.moveTo(tx + Math.cos(ang) * 7, ty + Math.sin(ang) * 7);
+    ctx.lineTo(tx + Math.cos(ang + 2.4) * 6, ty + Math.sin(ang + 2.4) * 6);
+    ctx.lineTo(tx + Math.cos(ang - 2.4) * 6, ty + Math.sin(ang - 2.4) * 6); ctx.fill();
+  }
+  if (r.mAlt > 0) { const gl = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3); gl.addColorStop(0, "rgba(255,246,220,.45)"); gl.addColorStop(1, "rgba(255,246,220,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(mx, my, mr * 3, 0, 2 * PI); ctx.fill(); }
+  ctx.globalAlpha = r.mAlt > 0 ? 1 : 0.55;
+  drawMoonDisk(ctx, mx, my, mr, r.il, -(r.il.angle - r.mp.parallacticAngle) - PI / 2);
+  ctx.globalAlpha = 1;
+  // zenith mark
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4); ctx.stroke();
+  return r;
 }
 
-/* =============================== Webcams (yr.no) =============================== */
-// Images are shown as-is from yr.no; yr doesn't allow cross-site pixel access, so the page can't auto-analyse them.
-const WEBCAMS = [
-  { name: "Trondheim – Norsk Luftambulanse (via yr.no)", lat: 63.43, lon: 10.40,
-    page: "https://www.yr.no/nb/andre-varsler/1-211102/Norge/Tr%C3%B8ndelag/Trondheim/Trondheim",
-    views: [ { dir: "SE", az: 135, url: "https://www.yr.no/webcams/1/600/entr/1.jpg" },
-             { dir: "NE", az: 45,  url: "https://www.yr.no/webcams/1/600/entr/2.jpg" },
-             { dir: "NW", az: 315, url: "https://www.yr.no/webcams/1/600/entr/3.jpg" } ] }
-];
-function kmBetween(a, b) {
-  return 6371 * angSep(a.lon * rad, a.lat * rad, b.lon * rad, b.lat * rad);
+/* =============================== Home =============================== */
+function nextNotable(t) {
+  const up = events.filter(e => e.t > t);
+  const notable = up.find(e => (e.type === "lunar" || e.type === "solar") && e.vis !== "none") || up.find(e => e.type === "full" && e.super) || up.find(e => e.type === "lunar" || e.type === "solar");
+  const nextFull = up.find(e => e.type === "full"), nextNew = up.find(e => e.type === "new");
+  return { notable, nextFull, nextNew };
 }
-let camKey = "";
-function renderCams() {
-  const wrap = document.getElementById("camWrap");
-  const cam = WEBCAMS.find(c => kmBetween(c, loc) < 40);
-  if (!cam) { wrap.style.display = "none"; return; }
-  wrap.style.display = "block";
-  const now = new Date(), mp = moonPosition(now, loc.lat, loc.lon), mAz = azNorth(mp.azimuth), mAlt = mp.altitude / rad;
-  const diff = v => Math.abs(((mAz - v.az + 540) % 360) - 180);
-  const views = [...cam.views].sort((a, b) => diff(a) - diff(b));
-  const bust = Math.floor(Date.now() / (5 * MIN));
-  const key = views.map(v => v.dir).join() + bust;
-  document.getElementById("camNote").innerHTML = `– right now, not the selected time · Moon ${mAlt > 0 ? `${mAlt.toFixed(0)}° up toward ${compass(mAz)}` : "below the horizon"} · <a href="${cam.page}" target="_blank" rel="noopener" style="color:#a9c4ff">yr.no</a>`;
-  if (key === camKey) return; camKey = key;
-  const img = (v, big) => `<div style="position:relative"><img src="${v.url}?t=${bust}" alt="${esc(cam.name)} looking ${v.dir}" style="width:100%;aspect-ratio:600/399;object-fit:cover;background:rgba(255,255,255,.04);display:block;border-radius:10px${big && diff(v) < 60 && mAlt > 0 ? ";outline:2px solid #f4e7c3" : ""}" onerror="this.parentNode.style.display='none'">
-     <span style="position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:5px;font-size:.75rem">${v.dir}${big && mAlt > 0 && diff(v) < 60 ? " · facing the Moon" : ""}</span></div>`;
-  document.getElementById("cams").innerHTML = img(views[0], true) +
-    `<div style="display:flex;flex-direction:column;gap:8px">${views.slice(1).map(v => img(v, false)).join("")}
-     <div style="color:var(--dim);font-size:.75rem">${esc(cam.name)}. The big image is the camera pointing closest to the Moon's direction; refreshes every 5 min.</div></div>`;
+function evTag(e) {
+  if (e.type === "lunar" || e.type === "solar") return e.vis === "full" ? `<span class="tag vis">Visible here</span>` : e.vis === "partial" ? `<span class="tag pvis">Partly visible</span>` : `<span class="tag novis">Not visible here</span>`;
+  if (e.type === "full" && e.super) return `<span class="tag novis">${Math.round(e.dist).toLocaleString()} km</span>`;
+  return "";
+}
+function inDays(t) { const n = Math.round((startOfDay(t) - startOfDay(Date.now())) / dayMs); return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; }
+function renderHome() {
+  const now = Date.now(), r = moonNow(now), rs = nextRiseSet(now);
+  $("hLoc").textContent = `${loc.name} · ${fmtTime(now)}`;
+  $("hAnswer").innerHTML = answerHTML(r);
+  const motion = r.mAlt > 0 ? `sets ${whenText(rs.set)}` : `rises ${whenText(rs.rise)} in the ${DIRNAME[compass(azNorth(moonPosition(new Date(rs.rise || now), loc.lat, loc.lon).azimuth))]}`;
+  $("hSub").innerHTML = `${phaseIcon(r.il)} ${phaseName(r.il.phase)}, ${Math.round(r.il.fraction * 100)}% · ${motion}`;
+  drawDial($("dome"), now, { stars: settings.stars });
+  // 7-day outlook
+  let html = "";
+  for (let i = 0, d = startOfDay(now); i < 7; i++, d = addDays(d, 1)) {
+    const sm = daySummary(d), w = wxAt(d + 22 * HOUR) || wxAt(d + 12 * HOUR);
+    const cls = sm.cloudN ? scoreCls(sm.score) : sm.upMin === 0 ? "none" : "na";
+    const lbl = sm.cloudN ? (sm.best ? fmtTime(sm.best.a) : sm.label) : sm.upMin === 0 ? "No moon" : "–";
+    html += `<button class="d ${cls}" data-d="${d}"><span class="wd">${i === 0 ? "Today" : DAY_SHORT(d)}</span><span class="em">${w ? symEmoji(w.sym, true) : "·"}</span><span class="dot"></span><span class="bt">${esc(lbl)}</span></button>`;
+  }
+  $("days").innerHTML = html;
+  $("days").querySelectorAll(".d").forEach(b => b.onclick = () => { forecastOpen = +b.dataset.d; location.hash = "#forecast"; });
+  $("wxNote").textContent = wx && wx.hours.length ? "" : "Forecast loading…";
+  // next event
+  const { notable, nextFull } = nextNotable(now);
+  const line = e => e ? `<div class="evt" data-t="${e.t}"><div><b>${esc(e.title)}</b><div class="dim">${fmtDate(e.t, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${inDays(e.t)}</div></div>${evTag(e)}</div>` : "";
+  const shown = [notable, nextFull && nextFull !== notable && (!notable || nextFull.t < notable.t) ? nextFull : null].filter(Boolean).sort((a, b) => a.t - b.t);
+  $("nextEv").innerHTML = shown.map(line).join("");
+  $("nextEv").querySelectorAll(".evt").forEach(n => n.onclick = () => goSky(+n.dataset.t));
 }
 
-/* =============================== Render & navigation =============================== */
-function render() {
-  if (!loc) return;
+/* =============================== Sky & time =============================== */
+function renderSky() {
   if (live) viewT = Date.now();
-  const t = viewT, r = drawSky(t);
-  drawStrip(t);
-  eventBanner(t);
-  const now = Date.now(), dt = t - now;
-  const tense = live || Math.abs(dt) < 2 * MIN ? "is" : dt > 0 ? "will be" : "was";
-  document.getElementById("when").innerHTML = `${fmtTime(t)}<small>${fmtDate(t, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}` +
-    (live ? `<span class="pill live">LIVE</span>` : playing ? `<span class="pill browse">▶ PLAYING</span>` : `<span class="pill browse">${dt > 0 ? "FUTURE" : "PAST"}</span>`) + `</small>`;
-  const dir = compass(r.mAz);
-  document.getElementById("headline").innerHTML = r.mAlt > 0
-    ? `The Moon ${tense} <b>${r.mAlt.toFixed(0)}° up</b>, toward the <b>${DIRNAME[dir]}</b>${r.mAlt > 60 ? " – high overhead" : r.mAlt < 10 ? " – low on the horizon" : ""}`
-    : `The Moon ${tense} <b>${(-r.mAlt).toFixed(0)}° below the horizon</b> (${DIRNAME[dir]})`;
-  document.getElementById("sAlt").textContent = `${r.mAlt.toFixed(1)}°`;
-  document.getElementById("sAz").textContent = `${r.mAz.toFixed(1)}° ${dir}`;
-  document.getElementById("sPhase").textContent = phaseName(r.il.phase);
-  document.querySelectorAll(".stat .v").forEach(v => v.title = v.textContent);
-  document.getElementById("sIllum").textContent = `${Math.round(r.il.fraction * 100)}%`;
-  document.getElementById("sDist").textContent = `${Math.round(r.mp.distance).toLocaleString()} km`;
-  const d0 = startOfDay(t), cr = crossings(d0, addDays(d0, 1), loc.lat, loc.lon);
-  const rises = cr.filter(c => c.type === "rise").map(c => fmtTime(c.t)), sets = cr.filter(c => c.type === "set").map(c => fmtTime(c.t));
-  document.getElementById("sRise").textContent = rises.join(", ") || "none";
-  document.getElementById("sSet").textContent = sets.join(", ") || "none";
-  document.getElementById("sWx").innerHTML = r.w
-    ? `${symEmoji(r.w.sym, r.sAlt < -3)} <span title="${Math.round(r.w.cloud)}% total cloud">${Math.round(effCloud(r.w))}% eff.</span> · ${r.w.temp != null ? r.w.temp.toFixed(0) + "°C" : ""}${r.w.precip > 0.05 ? ` · ${r.w.precip.toFixed(1)} mm` : ""}`
-    : `<span style="color:var(--dim)">no forecast</span>`;
-  const slider = document.getElementById("slider");
-  slider.value = Math.round((t - d0) / MIN / 5) * 5;
-  const dt8 = new Date(t);
-  document.getElementById("datePick").value = `${dt8.getFullYear()}-${String(dt8.getMonth() + 1).padStart(2, "0")}-${String(dt8.getDate()).padStart(2, "0")}`;
-  document.querySelectorAll(".day").forEach(n => n.classList.toggle("sel", +n.dataset.d === d0));
+  const t = viewT, r = drawDial($("dome2"), t, { stars: settings.stars, hours: true });
+  const dt = t - Date.now(), tense = live || Math.abs(dt) < 2 * MIN ? "is" : dt > 0 ? "will be" : "was";
+  $("sWhen").innerHTML = `${fmtTime(t)} <span class="dim">${fmtDate(t, { weekday: "long", day: "numeric", month: "long" })}</span> ${live ? `<span class="pill live">LIVE</span>` : ""}`;
+  $("sAnswer").innerHTML = answerHTML(r, tense);
+  const d0 = startOfDay(t);
+  $("sSlider").value = Math.round((t - d0) / MIN / 5) * 5;
+  // hourly viewing bar for this day
+  let hb = "";
+  for (let k = 0; k < 24; k++) {
+    const x = d0 + k * HOUR, v = viewScore(x + 30 * MIN);
+    const cls = v.moonUp ? scoreCls(v.score) : "down";
+    hb += `<i class="${cls}${new Date(t).getHours() === k ? " cur" : ""}" data-h="${k}" title="${fmtTime(x)}"></i>`;
+  }
+  $("sHours").innerHTML = hb;
+  const cr = crossings(d0, addDays(d0, 1), loc.lat, loc.lon);
+  const rises = cr.filter(c => c.type === "rise").map(c => fmtTime(c.t)).join(", ") || "none";
+  const sets = cr.filter(c => c.type === "set").map(c => fmtTime(c.t)).join(", ") || "none";
+  const w = wxAt(t);
+  const stats = [["Altitude", `${r.mAlt.toFixed(1)}°`], ["Direction", `${r.mAz.toFixed(0)}° ${compass(r.mAz)}`], ["Phase", phaseName(r.il.phase)], ["Lit", `${Math.round(r.il.fraction * 100)}%`],
+    ["Moonrise", rises], ["Moonset", sets], ["Distance", `${Math.round(r.mp.distance).toLocaleString()} km`],
+    ["Weather", w ? `${symEmoji(w.sym, r.sAlt < -3)} ${Math.round(effCloud(w))}% cloud · ${w.temp != null ? w.temp.toFixed(0) + "°C" : ""}` : "no forecast"]];
+  $("sStats").innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+  // events on this day
+  const todays = events.filter(e => e.t >= d0 && e.t < addDays(d0, 1) && e.type !== "quarter");
+  $("sEvents").innerHTML = todays.map(e => `<div class="evt" data-t="${e.t}"><div><b>${esc(e.title)}</b><div class="dim">${fmtTime(e.t)}${e.type === "lunar" && e.contacts.U1 ? ` · partial ${fmtTime(e.contacts.U1)}–${fmtTime(e.contacts.U4)}` : ""}${e.type === "solar" && e.start ? ` · ${fmtTime(e.start)}–${fmtTime(e.end)}` : ""}</div></div>${evTag(e)}</div>`).join("");
+  $("sEvents").querySelectorAll(".evt").forEach(n => n.onclick = () => goSky(+n.dataset.t));
 }
-let skyMarks = null;
-let raf = null, playing = false, lastFrame = 0, lastDraw = 0;
+const setT = t => { viewT = t; live = false; scheduleSky(); };
+let skyRaf = 0;
+function scheduleSky() { if (!skyRaf) skyRaf = requestAnimationFrame(() => { skyRaf = 0; renderSky(); }); }
+$("sSlider").oninput = e => setT(startOfDay(viewT) + +e.target.value * MIN);
+$("sPrevD").onclick = () => setT(addDays(viewT, -1));
+$("sNextD").onclick = () => setT(addDays(viewT, 1));
+$("sNow").onclick = () => { setPlaying(false); live = true; renderSky(); };
+$("sHours").onclick = e => { const h = e.target.dataset.h; if (h != null) { const d = new Date(startOfDay(viewT)); d.setHours(+h, 30); setT(d.getTime()); } };
+function hop(dir) {
+  const kind = $("evType").value; let target = null;
+  if (kind === "rise" || kind === "set") target = findCrossing(viewT, dir, kind, loc.lat, loc.lon);
+  else { const list = events.filter(ev => matches(ev, kind)); target = dir > 0 ? (list.find(ev => ev.t > viewT + 60e3) || {}).t : ([...list].reverse().find(ev => ev.t < viewT - 60e3) || {}).t; }
+  if (target != null) setT(target);
+}
+$("evPrev").onclick = () => hop(-1);
+$("evNext").onclick = () => hop(1);
+let lastFrame = 0, lastDraw = 0;
 function setPlaying(on) {
-  playing = on;
-  const b = document.getElementById("playBtn");
-  b.innerHTML = on ? `❚❚<span class="t"> Pause</span>` : `▶<span class="t"> Play</span>`; b.classList.toggle("on", on);
+  playing = on; $("sPlay").textContent = on ? "❚❚" : "▶"; $("sPlay").classList.toggle("on", on);
   if (on) { live = false; lastFrame = performance.now(); requestAnimationFrame(playLoop); }
 }
 function playLoop(ts) {
   if (!playing) return;
-  const dt = Math.min(0.25, (ts - lastFrame) / 1000); lastFrame = ts;
-  viewT += dt * 1000 * +document.getElementById("speed").value;
-  if (ts - lastDraw > 45) { lastDraw = ts; render(); }
+  viewT += Math.min(0.25, (ts - lastFrame) / 1000) * 1000 * 1800; lastFrame = ts; // 30 min per second
+  if (ts - lastDraw > 40) { lastDraw = ts; renderSky(); }
   requestAnimationFrame(playLoop);
 }
-function setView(t, keepLive) {
-  viewT = t; live = !!keepLive;
-  if (!raf) raf = requestAnimationFrame(() => { raf = null; render(); });
-}
-const shift = ms => setView(viewT + ms);
-document.getElementById("hMinus").onclick = () => shift(-HOUR);
-document.getElementById("hPlus").onclick = () => shift(HOUR);
-document.getElementById("dMinus").onclick = () => setView(addDays(viewT, -1));
-document.getElementById("dPlus").onclick = () => setView(addDays(viewT, 1));
-document.getElementById("nowBtn").onclick = () => { setPlaying(false); setView(Date.now(), true); };
-document.getElementById("playBtn").onclick = () => setPlaying(!playing);
-document.getElementById("slider").oninput = e => setView(startOfDay(viewT) + +e.target.value * MIN);
-document.getElementById("datePick").onchange = e => {
-  const [y, m, d] = e.target.value.split("-").map(Number); if (!y) return;
-  const cur = new Date(viewT), nd = new Date(y, m - 1, d, cur.getHours(), cur.getMinutes());
-  setView(nd.getTime());
-};
-document.getElementById("evPrev").onclick = () => hop(-1);
-const constChk = document.getElementById("constChk");
-constChk.checked = showConst;
-const starChk = document.getElementById("starChk");
-starChk.checked = showStars; constChk.disabled = !showStars;
-starChk.onchange = () => { showStars = starChk.checked; constChk.disabled = !showStars; try { localStorage.setItem("moonStars", String(showStars)); } catch {} render(); };
-constChk.onchange = () => { showConst = constChk.checked; try { localStorage.setItem("moonConst", String(showConst)); } catch {} render(); };
-document.getElementById("evNext").onclick = () => hop(1);
-document.getElementById("sky").addEventListener("wheel", e => {
-  e.preventDefault();
-  const dir = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
-  if (e.shiftKey) setView(addDays(viewT, dir)); else shift(dir * 15 * MIN);
-}, { passive: false });
-/* Drag the Moon or Sun along its path to change the time */
-const skyEl = document.getElementById("sky");
-let bodyDrag = null;
-function skyPoint(e) { const r = skyEl.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
-function hitBody(p) {
-  if (!skyMarks) return null;
-  const dm = Math.hypot(p.x - skyMarks.mx, p.y - skyMarks.my), ds = Math.hypot(p.x - skyMarks.sx, p.y - skyMarks.sy);
-  if (dm < 34 && dm <= ds + 6) return "moon";
-  if (ds < 26) return "sun";
-  return null;
-}
-skyEl.addEventListener("touchstart", e => { if (hitBody(skyPoint(e.touches[0]))) e.preventDefault(); }, { passive: false });
-skyEl.addEventListener("pointerdown", e => {
-  const p = skyPoint(e), body = hitBody(p);
-  if (!body) return;
-  e.preventDefault(); skyEl.setPointerCapture(e.pointerId); setPlaying(false);
-  // Moon: ±12 h around the current time (follows the drawn pass); Sun: the selected calendar day (its drawn path)
-  const d0 = body === "moon" ? viewT - 12 * HOUR : startOfDay(viewT), d1 = body === "moon" ? viewT + 12 * HOUR : addDays(startOfDay(viewT), 1), pts = [];
-  for (let t = d0; t < d1; t += 2 * MIN) {
-    const q = body === "moon" ? moonPosition(new Date(t), loc.lat, loc.lon) : sunPosition(new Date(t), loc.lat, loc.lon);
-    pts.push({ t, x: X(azNorth(q.azimuth)), y: Y(q.altitude / rad) });
-  }
-  bodyDrag = { body, pts };
-  skyEl.style.cursor = "grabbing";
-});
-skyEl.addEventListener("pointermove", e => {
-  const p = skyPoint(e);
-  if (!bodyDrag) { skyEl.style.cursor = hitBody(p) ? "grab" : "default"; return; }
-  let best = null, bd = Infinity;
-  for (const q of bodyDrag.pts) {
-    let dx = Math.abs(q.x - p.x); dx = Math.min(dx, W - dx);
-    const dtH = (q.t - viewT) / HOUR;                        // mild preference for nearby times where the path crosses itself
-    const d = dx * dx + (q.y - p.y) ** 2 + 16 * dtH * dtH;
-    if (d < bd) { bd = d; best = q; }
-  }
-  if (best) setView(best.t);
-});
-const endBodyDrag = () => { if (bodyDrag) { bodyDrag = null; skyEl.style.cursor = "grab"; } };
-skyEl.addEventListener("pointerup", endBodyDrag);
-skyEl.addEventListener("pointercancel", endBodyDrag);
-
-const strip = document.getElementById("strip");
-let dragging = false;
-const stripSet = e => { const r = strip.getBoundingClientRect(), f = Math.min(Math.max(((e.clientX - r.left) / r.width * STRIP.w - STRIP.g) / (STRIP.w - STRIP.g), 0), 0.9999);
-  const d0 = startOfDay(viewT); setView(d0 + f * (addDays(d0, 1) - d0)); };
-strip.addEventListener("pointerdown", e => { dragging = true; strip.setPointerCapture(e.pointerId); stripSet(e); });
-strip.addEventListener("pointermove", e => { if (dragging) stripSet(e); });
-strip.addEventListener("pointerup", () => dragging = false);
-document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-  if (e.key === "ArrowLeft") { e.preventDefault(); e.shiftKey ? setView(addDays(viewT, -1)) : shift(-HOUR); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); e.shiftKey ? setView(addDays(viewT, 1)) : shift(HOUR); }
-  else if (e.key === ",") hop(-1); else if (e.key === ".") hop(1);
-  else if (e.key === "n" || e.key === "N") { setPlaying(false); setView(Date.now(), true); }
-  else if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
-});
-
-/* =============================== Location =============================== */
-function applyLoc(l) {
-  loc = l; store.set("moonLoc2", l);
-  document.getElementById("loc").textContent = `📍 ${l.name} (${l.lat.toFixed(3)}°, ${l.lon.toFixed(3)}°)`;
-  document.getElementById("latIn").value = l.lat.toFixed(3);
-  document.getElementById("lonIn").value = l.lon.toFixed(3);
-  wx = null;
-  camKey = ""; buildEvents(); renderHighlights(); render(); renderCams(); loadWeather();
-}
-document.getElementById("changeLoc").onclick = () => { const p = document.getElementById("locPanel"); p.style.display = p.style.display === "flex" ? "none" : "flex"; };
-document.getElementById("saveLoc").onclick = () => {
-  const lat = parseFloat(document.getElementById("latIn").value), lon = parseFloat(document.getElementById("lonIn").value);
-  if (isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-    applyLoc({ lat, lon, name: "Custom location" }); document.getElementById("locPanel").style.display = "none";
-  }
-};
-async function placeSearch() {
-  const q = document.getElementById("placeQ").value.trim(), out = document.getElementById("searchRes");
-  if (!q) return;
-  out.textContent = "Searching…";
-  try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&format=json`);
-    const j = await r.json();
-    if (!j.results || !j.results.length) { out.textContent = "No matches."; return; }
-    out.innerHTML = j.results.map((p, i) => `<button data-i="${i}">${esc(p.name)}${p.admin1 ? ", " + esc(p.admin1) : ""}${p.country ? ", " + esc(p.country) : ""} <span style="color:var(--dim)">(${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)})</span></button>`).join("");
-    out.querySelectorAll("button").forEach(b => b.onclick = () => {
-      const p = j.results[+b.dataset.i];
-      applyLoc({ lat: p.latitude, lon: p.longitude, name: [p.name, p.country].filter(Boolean).join(", ") });
-      out.innerHTML = ""; document.getElementById("locPanel").style.display = "none";
-    });
-  } catch (err) { out.textContent = "Search failed – enter coordinates instead."; }
-}
-document.getElementById("placeGo").onclick = placeSearch;
-document.getElementById("placeQ").addEventListener("keydown", e => { if (e.key === "Enter") placeSearch(); });
-function geolocate(silent) {
-  if (!navigator.geolocation) { if (!silent) alertLoc("This browser has no geolocation."); return; }
-  navigator.geolocation.getCurrentPosition(
-    p => applyLoc({ lat: p.coords.latitude, lon: p.coords.longitude, name: "Device location" }),
-    () => { if (!silent) alertLoc("Device location unavailable (it may be disabled by your admin) – search for a place instead."); },
-    { maximumAge: 6 * HOUR, timeout: 10000 });
-}
-function alertLoc(msg) { document.getElementById("searchRes").textContent = msg; }
-document.getElementById("geoBtn").onclick = () => geolocate(false);
-
-/* =============================== Space background =============================== */
-(function space() {
-  const cv = document.getElementById("space"), ctx = cv.getContext("2d");
-  let stars = null, sats = [], nextSat = performance.now() + 4000, dpr = 1, Wc = 0, Hc = 0;
-  function build() {
-    dpr = Math.min(2, window.devicePixelRatio || 1); Wc = innerWidth; Hc = innerHeight;
-    cv.width = Wc * dpr; cv.height = Hc * dpr;
-    stars = document.createElement("canvas"); stars.width = cv.width; stars.height = cv.height;
-    const c = stars.getContext("2d"); c.scale(dpr, dpr);
-    const g = c.createRadialGradient(Wc * 0.7, Hc * 0.2, 0, Wc * 0.7, Hc * 0.2, Math.max(Wc, Hc));
-    g.addColorStop(0, "#0b1024"); g.addColorStop(1, "#04060d");
-    c.fillStyle = g; c.fillRect(0, 0, Wc, Hc);
-    // faint milky band
-    c.save(); c.translate(Wc * 0.5, Hc * 0.5); c.rotate(-0.5);
-    const mb = c.createLinearGradient(0, -Hc * 0.25, 0, Hc * 0.25);
-    mb.addColorStop(0, "rgba(120,140,200,0)"); mb.addColorStop(0.5, "rgba(120,140,200,0.05)"); mb.addColorStop(1, "rgba(120,140,200,0)");
-    c.fillStyle = mb; c.fillRect(-Wc, -Hc * 0.25, Wc * 2, Hc * 0.5); c.restore();
-    const n = Math.round(Wc * Hc / 1800);
-    for (let i = 0; i < n; i++) {
-      const r = Math.random() ** 3 * 1.3 + 0.25, a = Math.random() * 0.6 + 0.15;
-      const tint = Math.random(); c.fillStyle = tint < 0.1 ? `rgba(255,220,190,${a})` : tint < 0.2 ? `rgba(190,210,255,${a})` : `rgba(255,255,255,${a})`;
-      c.beginPath(); c.arc(Math.random() * Wc, Math.random() * Hc, r, 0, 2 * PI); c.fill();
-    }
-    draw();
-  }
-  function spawn(now) {
-    const ang = Math.random() * 2 * PI, cx = Wc / 2, cy = Hc / 2, R = Math.hypot(Wc, Hc) / 2 + 20;
-    const off = (Math.random() - 0.5) * R;
-    const x0 = cx + Math.cos(ang) * R - Math.sin(ang) * off, y0 = cy + Math.sin(ang) * R + Math.cos(ang) * off;
-    const dur = 45000 + Math.random() * 45000;
-    sats.push({ x0, y0, x1: x0 - Math.cos(ang) * 2 * R, y1: y0 - Math.sin(ang) * 2 * R, t0: now, dur,
-                b: 0.45 + Math.random() * 0.4, flare: Math.random() < 0.15 ? 0.3 + Math.random() * 0.4 : -1 });
-    nextSat = now + 20000 + Math.random() * 40000;
-  }
-  function draw(now = performance.now()) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(stars, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (const s of sats) {
-      const f = (now - s.t0) / s.dur, x = s.x0 + (s.x1 - s.x0) * f, y = s.y0 + (s.y1 - s.y0) * f;
-      let b = s.b * Math.min(1, f * 8, (1 - f) * 8);
-      if (s.flare > 0) b += 0.9 * Math.exp(-(((f - s.flare) / 0.015) ** 2));
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(1, b)})`;
-      ctx.beginPath(); ctx.arc(x, y, 1.1 + (b > 1 ? 0.8 : 0), 0, 2 * PI); ctx.fill();
-    }
-  }
-  let lastT = 0;
-  function loop(now) {
-    if (now > nextSat && !document.hidden) spawn(now);
-    sats = sats.filter(s => now - s.t0 < s.dur);
-    if (sats.length && now - lastT > 50) { lastT = now; draw(now); }
-    else if (!sats.length && lastT >= 0) { draw(now); lastT = -1; } // clear trail once
-    if (sats.length && lastT < 0) lastT = 0;
-    requestAnimationFrame(loop);
-  }
-  addEventListener("resize", () => { clearTimeout(build.t); build.t = setTimeout(build, 200); });
-  build(); requestAnimationFrame(loop);
+$("sPlay").onclick = () => setPlaying(!playing);
+// drag on the dial: horizontal drag scrubs time
+(function () {
+  const cv = $("dome2"); let sx = null, st = 0;
+  cv.addEventListener("pointerdown", e => { sx = e.clientX; st = viewT; cv.setPointerCapture(e.pointerId); setPlaying(false); });
+  cv.addEventListener("pointermove", e => { if (sx == null) return; setT(st + (e.clientX - sx) / cv.clientWidth * 12 * HOUR); });
+  cv.addEventListener("pointerup", () => sx = null); cv.addEventListener("pointercancel", () => sx = null);
 })();
 
-/* =============================== Phone extras =============================== */
-// Compass finder: direction of the phone's back camera from deviceorientation (W3C ZXY Euler angles)
-let finderOn = false, lastOri = 0;
-function onOrient(e) {
-  if (!finderOn || e.alpha == null) return;
-  const now = performance.now(); if (now - lastOri < 60) return; lastOri = now;
-  const A = (e.webkitCompassHeading != null ? 360 - e.webkitCompassHeading : e.alpha) * rad, B = e.beta * rad, G = e.gamma * rad;
-  const vx = -(Math.cos(G) * Math.sin(A) * Math.sin(B) + Math.cos(A) * Math.sin(G));
-  const vy = -(Math.sin(A) * Math.sin(G) - Math.cos(A) * Math.cos(G) * Math.sin(B));
-  const vz = -Math.cos(B) * Math.cos(G);
-  let az = Math.atan2(vx, vy) / rad; az = (az + 360) % 360;
-  const el = Math.asin(Math.max(-1, Math.min(1, vz))) / rad;
-  const scr = (screen.orientation && screen.orientation.angle) || 0;
-  const mp = moonPosition(new Date(), loc.lat, loc.lon), mAz = azNorth(mp.azimuth), mAlt = mp.altitude / rad;
-  const dAz = ((mAz - az + 540) % 360) - 180, dEl = mAlt - el, off = Math.hypot(dAz * Math.cos(mAlt * rad), dEl);
-  const on = off < 6;
-  document.getElementById("fRot").setAttribute("transform", `rotate(${(Math.atan2(dAz, dEl) / rad).toFixed(1)})`);
-  document.getElementById("fRot").style.opacity = on ? 0 : 1;
-  document.getElementById("fDot").style.opacity = on ? 1 : 0;
-  document.getElementById("fText").textContent = on ? "You're looking at the Moon" :
-    `${Math.abs(dAz) < 3 ? "" : dAz > 0 ? `Turn right ${Math.round(dAz)}°` : `Turn left ${Math.round(-dAz)}°`}${Math.abs(dAz) >= 3 && Math.abs(dEl) >= 3 ? " · " : ""}${Math.abs(dEl) < 3 ? "" : dEl > 0 ? `tilt up ${Math.round(dEl)}°` : `tilt down ${Math.round(-dEl)}°`}`;
-  const rs = mAlt <= 0 ? findCrossing(Date.now(), 1, "rise", loc.lat, loc.lon) : null;
-  document.getElementById("fSub").textContent = `Moon ${mAlt.toFixed(0)}° ${mAlt > 0 ? "up" : "below the horizon"}, toward ${DIRNAME[compass(mAz)]}` +
-    (rs ? ` – rises ${fmtTime(rs)}` : "") + (scr ? " · hold the phone upright (portrait)" : "") + ". Keep away from metal; wave the phone in a figure-8 if the compass seems off.";
+/* =============================== Forecast =============================== */
+let forecastOpen = null;
+function renderForecast() {
+  const el = $("fList");
+  if (!wx || !wx.hours.length) { el.innerHTML = `<p class="dim">Forecast not available right now.</p>`; }
+  else {
+    const last = wx.hours[wx.hours.length - 1].t; let html = "";
+    for (let i = 0, d = startOfDay(Date.now()); i < 10 && d < last; i++, d = addDays(d, 1)) {
+      const sm = daySummary(d), w = wxAt(d + 22 * HOUR) || wxAt(d + 12 * HOUR), il = moonIllumination(new Date(d + 22 * HOUR));
+      const cls = sm.cloudN ? scoreCls(sm.score) : sm.upMin === 0 ? "none" : "na";
+      const up = sm.upMin === 0 ? "No moon" : sm.upMin >= 1430 ? "Up all day" : `Up ${Math.round(sm.upMin / 60)} h`;
+      const open = forecastOpen === d;
+      let hours = "";
+      if (open) { for (let k = 0; k < 24; k++) { const v = viewScore(d + k * HOUR + 30 * MIN); hours += `<i class="${v.moonUp ? scoreCls(v.score) : "down"}"></i>`; } }
+      html += `<div class="frow ${open ? "open" : ""}" data-d="${d}">
+        <div class="fl"><b>${i === 0 ? "Today" : fmtDate(d, { weekday: "short", day: "numeric" })}</b><span class="em">${w ? symEmoji(w.sym, true) : ""}</span>
+        <span class="tmp">${sm.tmin != null ? `${tempSpan(sm.tmin)}/${tempSpan(sm.tmax)}` : ""}</span>${phaseIcon(il, 18)}
+        <span class="rate ${cls}">${sm.cloudN ? sm.label : sm.upMin === 0 ? "No moon" : "–"}</span></div>
+        <div class="dim fsub">${up}${sm.best ? ` · best ${fmtTime(sm.best.a)}–${fmtTime(sm.best.b)}` : sm.cloudN ? ` · ${Math.round(sm.cloudAvg)}% cloud while up` : ""}</div>
+        ${open ? `<div class="hours">${hours}</div><div class="hlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><button class="link" data-go="${d}">Show this day in the sky ›</button>` : ""}
+      </div>`;
+    }
+    el.innerHTML = html;
+    el.querySelectorAll(".frow").forEach(n => n.onclick = e => {
+      if (e.target.dataset.go) { const cur = new Date(), nd = new Date(+e.target.dataset.go); nd.setHours(cur.getHours(), cur.getMinutes()); goSky(nd.getTime()); return; }
+      forecastOpen = forecastOpen === +n.dataset.d ? null : +n.dataset.d; renderForecast();
+    });
+  }
+  $("fCredit").innerHTML = !wx || wx.source === "none" ? "Weather unavailable." : wx.source === "met"
+    ? `Weather: <a href="https://www.yr.no" target="_blank" rel="noopener">MET Norway / yr.no</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Cloud is weighted by layer (thin high cloud counts less). Updated ${fmtTime(wx.fetched)}.`
+    : `Weather: MET Nordic model via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0. Updated ${fmtTime(wx.fetched)}.`;
+  renderCams();
 }
-document.getElementById("findBtn").onclick = async () => {
+const WEBCAMS = [{ name: "Trondheim – Norsk Luftambulanse (via yr.no)", lat: 63.43, lon: 10.40,
+  page: "https://www.yr.no/nb/andre-varsler/1-211102/Norge/Tr%C3%B8ndelag/Trondheim/Trondheim",
+  views: [{ dir: "SE", az: 135, url: "https://www.yr.no/webcams/1/600/entr/1.jpg" }, { dir: "NE", az: 45, url: "https://www.yr.no/webcams/1/600/entr/2.jpg" }, { dir: "NW", az: 315, url: "https://www.yr.no/webcams/1/600/entr/3.jpg" }] }];
+function renderCams() {
+  const cam = WEBCAMS.find(c => 6371 * angSep(c.lon * rad, c.lat * rad, loc.lon * rad, loc.lat * rad) < 40);
+  if (!cam) { $("fCams").innerHTML = ""; return; }
+  const r = moonNow(Date.now()), diff = v => Math.abs(((r.mAz - v.az + 540) % 360) - 180);
+  const v = [...cam.views].sort((a, b) => diff(a) - diff(b))[0], bust = Math.floor(Date.now() / (5 * MIN));
+  $("fCams").innerHTML = `<h2>Live webcam toward the Moon</h2><img src="${v.url}?t=${bust}" alt="Webcam looking ${v.dir}" loading="lazy" onerror="this.style.display='none'">
+    <p class="dim small">${esc(cam.name)}, looking ${v.dir}. <a href="${cam.page}" target="_blank" rel="noopener">More on yr.no</a></p>`;
+}
+
+/* =============================== Events =============================== */
+function renderEvents() {
+  const now = Date.now(), rs = nextRiseSet(now), { nextFull, nextNew } = nextNotable(now);
+  const row = (title, t, extra = "", tag = "") => `<div class="evt" data-t="${t}"><div><b>${esc(title)}</b><div class="dim">${t ? `${fmtDate(t, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} ${fmtTime(t)} · ${inDays(t)}` : "not in the next days"}${extra}</div></div>${tag}</div>`;
+  let html = `<h2>Soon</h2>` + row("Moonrise", rs.rise) + row("Moonset", rs.set) + (nextFull ? row(nextFull.super ? "Full moon (supermoon)" : "Full moon", nextFull.t) : "") + (nextNew ? row("New moon", nextNew.t) : "");
+  html += `<h2>Eclipses & supermoons</h2>`;
+  html += events.filter(e => e.t > now - 2 * HOUR && matches(e, "notable")).slice(0, 16).map(e => {
+    let extra = "";
+    if (e.type === "lunar" && e.ecl !== "penumbral") extra = ` · magnitude ${e.umag.toFixed(2)}`;
+    if (e.type === "lunar" && e.vis !== "none") extra += ` · Moon ${Math.max(0, e.maxAlt).toFixed(0)}° up at maximum`;
+    return row(e.title, e.t, extra, evTag(e));
+  }).join("");
+  $("eList").innerHTML = html;
+  $("eList").querySelectorAll(".evt").forEach(n => n.onclick = () => { if (+n.dataset.t) goSky(+n.dataset.t); });
+}
+
+/* =============================== Settings & location =============================== */
+function renderSettings() {
+  $("stLoc").textContent = `${loc.name} (${loc.lat.toFixed(3)}°, ${loc.lon.toFixed(3)}°)`;
+  $("stStars").checked = settings.stars; $("stLines").checked = settings.lines;
+}
+$("stStars").onchange = e => { settings.stars = e.target.checked; saveSettings(); };
+$("stLines").onchange = e => { settings.lines = e.target.checked; saveSettings(); };
+function applyLoc(l) {
+  loc = l; store.set("moonLoc2", l); wx = null;
+  buildEvents(); renderView(); loadWeather();
+}
+async function placeSearch() {
+  const q = $("stQ").value.trim(), out = $("stRes"); if (!q) return;
+  out.textContent = "Searching…";
+  try {
+    const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&format=json`)).json();
+    if (!j.results || !j.results.length) { out.textContent = "No matches."; return; }
+    out.innerHTML = j.results.map((p, i) => `<button class="res" data-i="${i}">${esc(p.name)}${p.admin1 ? ", " + esc(p.admin1) : ""}${p.country ? ", " + esc(p.country) : ""}</button>`).join("");
+    out.querySelectorAll(".res").forEach(b => b.onclick = () => { const p = j.results[+b.dataset.i]; applyLoc({ lat: p.latitude, lon: p.longitude, name: p.name }); out.innerHTML = ""; $("stQ").value = ""; });
+  } catch { out.textContent = "Search failed – check the connection."; }
+}
+$("stGo").onclick = placeSearch;
+$("stQ").addEventListener("keydown", e => { if (e.key === "Enter") placeSearch(); });
+function geolocate(silent) {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => applyLoc({ lat: p.coords.latitude, lon: p.coords.longitude, name: "Your location" }),
+    () => { if (!silent) $("stRes").textContent = "Location unavailable – search for a place instead."; }, { maximumAge: 30 * MIN, timeout: 12000 });
+}
+$("stGeo").onclick = () => geolocate(false);
+
+/* =============================== Scan the sky (motion sensors) =============================== */
+let scanOn = false, scanRaf = 0, Rm = null, gotSensor = false, manual = { yaw: 180, pitch: 20 }, camStream = null, wakeLock = null, scanCache = null;
+function rotFromEuler(a, b, g) { // device → earth (x East, y North, z Up), W3C ZXY
+  const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  return [cA * cG - sA * sB * sG, -cB * sA, cG * sA * sB + cA * sG,
+          cG * sA + cA * sB * sG, cA * cB, sA * sG - cA * cG * sB,
+          -cB * sG, sB, cB * cG];
+}
+function rotFromYawPitch(yaw, pitch) { // for manual drag: camera (−z) looks toward yaw/pitch, screen up ≈ vertical
+  const y = yaw * rad, p = pitch * rad;
+  const f = [Math.sin(y) * Math.cos(p), Math.cos(y) * Math.cos(p), Math.sin(p)];         // forward (camera)
+  const rgt = [Math.cos(y), -Math.sin(y), 0];                                            // right
+  const up = [rgt[1] * f[2] - rgt[2] * f[1], rgt[2] * f[0] - rgt[0] * f[2], rgt[0] * f[1] - rgt[1] * f[0]];
+  return [rgt[0], up[0], -f[0], rgt[1], up[1], -f[1], rgt[2], up[2], -f[2]];             // columns = device x, y, z in earth frame
+}
+function orthonormalize(M) { // Gram–Schmidt on columns
+  let x = [M[0], M[3], M[6]], y = [M[1], M[4], M[7]];
+  const n = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
+  x = n(x); const d = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = n([y[0] - d * x[0], y[1] - d * x[1], y[2] - d * x[2]]);
+  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+}
+function onScanOrient(e) {
+  if (!scanOn || e.alpha == null) return;
+  gotSensor = true;
+  const alpha = e.webkitCompassHeading != null ? 360 - e.webkitCompassHeading : e.alpha;
+  const N = rotFromEuler(alpha * rad, e.beta * rad, e.gamma * rad);
+  if (!Rm) Rm = N; else { // low-pass: smooth jitter without much lag
+    const k = 0.22; Rm = orthonormalize(Rm.map((v, i) => v + (N[i] - v) * k));
+  }
+}
+if ("ondeviceorientationabsolute" in window) addEventListener("deviceorientationabsolute", onScanOrient);
+else addEventListener("deviceorientation", onScanOrient);
+function vec(altR, azDeg) { const ca = Math.cos(altR), a = azDeg * rad; return [ca * Math.sin(a), ca * Math.cos(a), Math.sin(altR)]; }
+function buildScanCache() { // earth-frame unit vectors for stars, lines, Moon, Sun (refreshed every few seconds)
+  const now = new Date(), d = toDays(now), lst = siderealTime(d, rad * -loc.lon), phi = rad * loc.lat;
+  const stars = [];
+  for (let i = 0; i < STARS.length; i += 4) {
+    const mag = STARS[i + 2] / 10; if (mag > 4.6) continue;
+    const h = starHoriz(STARS[i] / 100, STARS[i + 1] / 100, d, lst, phi); if (h.alt < -0.05) continue;
+    stars.push([vec(h.alt, h.az), mag, STARS[i + 3]]);
+  }
+  const lines = [];
+  for (const ln of CLINES) { const pts = []; for (let i = 0; i < ln.length; i += 2) { const h = starHoriz(ln[i] / 10, ln[i + 1] / 10, d, lst, phi); pts.push(h.alt > 0 ? vec(h.alt, h.az) : null); } lines.push(pts); }
+  const names = STAR_NAMES.map(([n, ra, de]) => { const h = starHoriz(ra, de, d, lst, phi); return h.alt > 0.03 ? [n, vec(h.alt, h.az)] : null; }).filter(Boolean);
+  const r = moonNow(now.getTime());
+  scanCache = { t: now.getTime(), stars, lines, names, r, moon: vec(r.mAlt * rad, r.mAz), sun: vec(r.sAlt * rad, r.sAz) };
+}
+async function startScan() {
+  if (scanOn) return;
+  scanOn = true; gotSensor = false; Rm = null;
   try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
-  finderOn = true; document.getElementById("finder").hidden = false;
-  document.getElementById("fText").textContent = "Waiting for compass…";
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+  buildScanCache();
+  $("scanHint").textContent = "Hold the phone up and point it at the sky" + (scanCache.r.sAlt > -4 ? " · stars show after dark" : "");
+  setTimeout(() => { if (scanOn && !gotSensor) $("scanHint").textContent = "No motion sensor found – drag to look around"; }, 2500);
+  scanRaf = requestAnimationFrame(scanLoop);
+}
+function stopScan() {
+  scanOn = false; cancelAnimationFrame(scanRaf);
+  if (camStream) { camStream.getTracks().forEach(tr => tr.stop()); camStream = null; $("cam").srcObject = null; $("camBtn").classList.remove("on"); }
+  try { wakeLock && wakeLock.release(); } catch {} wakeLock = null;
+}
+$("camBtn").onclick = async () => {
+  if (camStream) { camStream.getTracks().forEach(tr => tr.stop()); camStream = null; $("cam").srcObject = null; $("camBtn").classList.remove("on"); return; }
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); $("cam").srcObject = camStream; await $("cam").play(); $("camBtn").classList.add("on"); }
+  catch { $("scanHint").textContent = "Camera not available – showing the sky map only"; }
 };
-document.getElementById("fClose").onclick = () => { finderOn = false; document.getElementById("finder").hidden = true; };
-if ("ondeviceorientationabsolute" in window) addEventListener("deviceorientationabsolute", onOrient);
-else addEventListener("deviceorientation", onOrient);
+(function () { // manual look-around by dragging (desktop / no sensors)
+  const cv = $("scanCv"); let p = null;
+  cv.addEventListener("pointerdown", e => { p = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!p || gotSensor) return; manual.yaw = (manual.yaw - (e.clientX - p[0]) * 0.15 + 360) % 360; manual.pitch = Math.max(-30, Math.min(89, manual.pitch + (e.clientY - p[1]) * 0.15)); p = [e.clientX, e.clientY]; });
+  cv.addEventListener("pointerup", () => p = null);
+})();
+let lastCache = 0;
+function scanLoop(ts) {
+  if (!scanOn) return;
+  scanRaf = requestAnimationFrame(scanLoop);
+  if (ts - lastCache > 5000) { lastCache = ts; buildScanCache(); }
+  const cv = $("scanCv"), { ctx, w, h } = setupCanvas(cv);
+  const M = gotSensor && Rm ? Rm : rotFromYawPitch(manual.yaw, manual.pitch);
+  const f = (h / 2) / Math.tan(32 * rad), cx = w / 2, cy = h / 2;
+  const proj = v => { // earth vector → device coords via Mᵀ
+    const dx = M[0] * v[0] + M[3] * v[1] + M[6] * v[2], dy = M[1] * v[0] + M[4] * v[1] + M[7] * v[2], dz = M[2] * v[0] + M[5] * v[1] + M[8] * v[2];
+    return { x: cx + f * dx / -dz, y: cy - f * dy / -dz, front: -dz > 0.05, dx, dy, dz };
+  };
+  const sc = scanCache, r = sc.r, cam = !!camStream;
+  if (cam) ctx.clearRect(0, 0, w, h);
+  else { const sk = skyColors(r.sAlt), g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, sk.top); g.addColorStop(1, sk.bot); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+  // ground: shade everything below the horizon
+  ctx.beginPath(); let first = true;
+  for (let az = 0; az <= 360; az += 5) { const p = proj(vec(0, az)); if (!p.front) { first = true; continue; } first ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); first = false; }
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+  const nadir = proj([0, 0, -1]);
+  if (!cam && nadir.front) { // looking down a lot: dim the screen toward the ground
+    ctx.fillStyle = "rgba(5,7,12,.55)"; ctx.fillRect(0, 0, w, h);
+  }
+  // altitude rings 30/60 faint
+  ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 1;
+  for (const a of [30, 60]) { ctx.beginPath(); let st = true; for (let az = 0; az <= 360; az += 5) { const p = proj(vec(a * rad, az)); if (!p.front) { st = true; continue; } st ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); st = false; } ctx.stroke(); }
+  // compass labels on the horizon
+  ctx.font = "600 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let az = 0; az < 360; az += 45) { const p = proj(vec(0, az)); if (!p.front || p.x < -20 || p.x > w + 20) continue; ctx.fillStyle = az === 0 ? "#ff9a8a" : "rgba(255,255,255,.85)"; ctx.fillText(DIRS[az / 22.5], p.x, p.y + 6); }
+  // constellation lines + stars (only when the sky is darkish or camera is off)
+  const showSky = settings.stars && r.sAlt < -4; // stars only once the sky is getting dark
+  if (showSky) {
+    if (settings.lines) {
+      ctx.strokeStyle = "rgba(150,180,255,.22)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (const ln of sc.lines) { let prev = null; for (const v of ln) { const p = v ? proj(v) : null; if (p && p.front && prev) { ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); } prev = p && p.front ? p : null; } }
+      ctx.stroke();
+    }
+    for (const [v, mag, c] of sc.stars) {
+      const p = proj(v); if (!p.front || p.x < -5 || p.x > w + 5 || p.y < -5 || p.y > h + 5) continue;
+      ctx.fillStyle = STAR_COL[c]; ctx.globalAlpha = Math.min(1, 0.35 + (4.6 - mag) / 4);
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.7, 2.6 - 0.42 * mag), 0, 2 * PI); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "rgba(200,215,255,.6)"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    for (const [n, v] of sc.names) { const p = proj(v); if (p.front) ctx.fillText(n, p.x + 6, p.y - 5); }
+  }
+  // Sun
+  const ps = proj(sc.sun);
+  if (ps.front) { ctx.fillStyle = "#ffd55a"; ctx.beginPath(); ctx.arc(ps.x, ps.y, 14, 0, 2 * PI); ctx.fill(); ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillText(r.sAlt > 0 ? "Sun – don't look through optics" : "Sun (below horizon)", ps.x, ps.y + 30); }
+  // Moon
+  const pm = proj(sc.moon), onScreen = pm.front && pm.x > 0 && pm.x < w && pm.y > 0 && pm.y < h;
+  if (onScreen) {
+    const mr = 26, gl = ctx.createRadialGradient(pm.x, pm.y, 0, pm.x, pm.y, mr * 3); gl.addColorStop(0, "rgba(255,246,220,.5)"); gl.addColorStop(1, "rgba(255,246,220,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(pm.x, pm.y, mr * 3, 0, 2 * PI); ctx.fill();
+    drawMoonDisk(ctx, pm.x, pm.y, mr, r.il, -(r.il.angle - r.mp.parallacticAngle) - PI / 2);
+    ctx.strokeStyle = "rgba(244,236,210,.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(pm.x, pm.y, mr + 10, 0, 2 * PI); ctx.stroke();
+    ctx.fillStyle = "#f4ecd2"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(`Moon ${r.mAlt.toFixed(0)}°${r.mAlt < 0 ? " (below horizon)" : ""}`, pm.x, pm.y + mr + 16);
+  } else { // edge arrow toward the Moon
+    let ex = pm.dx, ey = pm.dy; // turn toward the side the Moon is on (also when it is behind you)
+    if (Math.hypot(ex, ey) < 0.02) ex = 1;
+    const ang = Math.atan2(-ey, ex), m = 44, ax = cx + Math.cos(ang) * (w / 2 - m) , ay = cy + Math.sin(ang) * (h / 2 - m);
+    const k = Math.min((w / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (h / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
+    const px = cx + Math.cos(ang) * k, py = cy + Math.sin(ang) * k;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+    ctx.fillStyle = "#f4e7c3"; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, 0); ctx.lineTo(-8, 12); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#f4e7c3"; ctx.font = "600 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Moon", px - Math.cos(ang) * 34, py - Math.sin(ang) * 26);
+  }
+  // reticle
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 2 * PI); ctx.stroke();
+  // heading readout
+  const fwd = [-M[2], -M[5], -M[8]], hd = (Math.atan2(fwd[0], fwd[1]) / rad + 360) % 360, el = Math.asin(Math.max(-1, Math.min(1, fwd[2]))) / rad;
+  $("scanInfo").textContent = `Pointing ${compass(hd)} ${hd.toFixed(0)}°, ${el.toFixed(0)}° up · Moon ${compass(r.mAz)} ${r.mAlt.toFixed(0)}° up`;
+}
 
-// Install prompt (Android Chrome)
+/* =============================== Weather hook & start =============================== */
+function afterWeather() { renderView(); }
+function tick() { const v = location.hash.replace("#", "") || "home"; if (v === "home") renderHome(); else if (v === "sky" && live) renderSky(); }
+setInterval(tick, 60e3);
+setInterval(() => { if (loc && wx && Date.now() > (wx.expires || 0)) loadWeather(); }, 10 * MIN);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+addEventListener("resize", () => { clearTimeout(tick.r); tick.r = setTimeout(() => renderView(), 150); });
+
 let installEvt = null;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; document.getElementById("installBtn").style.display = "inline-block"; });
-document.getElementById("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; document.getElementById("installBtn").style.display = "none"; };
-addEventListener("appinstalled", () => { document.getElementById("installBtn").style.display = "none"; });
-
-// Offline support when served over https
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
+$("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("installBtn").hidden = true; };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
-// Keep the timeline crisp when the window size changes; centre the sky on south on narrow screens
-function updateEdges() {
-  const sc = document.getElementById("skyScroll"), L = document.getElementById("edgeL"), Rb = document.getElementById("edgeR");
-  if (!skyMarks || sc.scrollWidth <= sc.clientWidth + 2) { L.hidden = Rb.hidden = true; return; }
-  const k = sc.scrollWidth / W, items = [["Moon", skyMarks.mx], ["Sun", skyMarks.sx]];
-  const left = [], right = [];
-  for (const [n, x] of items) { const px = x * k; if (px < sc.scrollLeft + 12) left.push([n, px]); else if (px > sc.scrollLeft + sc.clientWidth - 12) right.push([n, px]); }
-  const show = (b, arr, sym) => { if (!arr.length) { b.hidden = true; return; } b.hidden = false;
-    b.textContent = sym === "◀" ? `◀ ${arr.map(a => a[0]).join(" · ")}` : `${arr.map(a => a[0]).join(" · ")} ▶`;
-    b.onclick = () => sc.scrollTo({ left: arr[0][1] - sc.clientWidth / 2, behavior: "smooth" }); };
-  show(L, left, "◀"); show(Rb, right, "▶");
-}
-document.getElementById("skyScroll").addEventListener("scroll", updateEdges, { passive: true });
-function centreSky() { const sc = document.getElementById("skyScroll"); if (sc.scrollWidth > sc.clientWidth) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; }
-new ResizeObserver(() => { if (loc) drawStrip(viewT); }).observe(document.getElementById("strip"));
-addEventListener("load", centreSky);
-let lastW = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; centreSky(); } });
-
-/* =============================== Start =============================== */
-function tickClock() {
-  const n = new Date();
-  document.getElementById("todayClock").textContent = n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  document.getElementById("todayDate").textContent = n.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-}
-tickClock(); setInterval(tickClock, 10e3);
-setInterval(() => { if (live) render(); renderCams(); renderTop(); }, 60e3);
-setInterval(() => { if (loc && wx && Date.now() > (wx.expires || 0)) loadWeather(); }, 10 * MIN);
 const firstRun = !loc;
-if (loc) applyLoc(loc);
-else applyLoc(DEFAULT_LOC);
-// On phones (touch screens) use device location automatically: first run, or if you chose device location before.
-// On desktops it's only requested from the "Use device location" button.
-if (matchMedia("(pointer:coarse)").matches && (firstRun || loc.name === "Device location")) geolocate(true);
-setTimeout(centreSky, 50);
+loc = loc || DEFAULT_LOC;
+buildEvents();
+route();
+loadWeather();
+if (firstRun || loc.name === "Your location") geolocate(true);
+window.moonDebug = () => ({ moon: scanCache && { az: scanCache.r.mAz, alt: scanCache.r.mAlt }, sensor: gotSensor });
+
+}
 </script>
 </body>
 </html>
