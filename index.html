@@ -26,6 +26,21 @@
   .dim { color:var(--dim); } .small { font-size:.8rem; }
   h2 { font-size:.78rem; font-weight:600; letter-spacing:.06em; color:var(--dim); margin:20px 0 8px; }
 
+  /* intro */
+  #intro { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+           background:radial-gradient(130% 60% at 75% 0%, #121a36 0%, var(--bg) 62%) no-repeat var(--bg); transition:opacity .5s ease; cursor:pointer; }
+  #intro.out { opacity:0; pointer-events:none; }
+  #intro svg { width:min(86vw, 380px); height:auto; overflow:visible; }
+  #intro .tw circle { fill:#fff; opacity:.2; animation:tw 1.6s ease-in-out infinite alternate; }
+  #intro .tw circle:nth-child(3n) { animation-delay:.5s; } #intro .tw circle:nth-child(3n+1) { animation-delay:.9s; }
+  @keyframes tw { to { opacity:.9; } }
+  #intro .arc { stroke-dashoffset:300; animation:draw 1.7s .15s ease-out forwards; }
+  @keyframes draw { from { stroke-dashoffset:300; } to { stroke-dashoffset:0; } }
+  #intro h1 { margin:0; text-align:center; font-weight:300; font-size:clamp(1.7rem, 8vw, 2.3rem); line-height:1.15; color:var(--fg);
+              opacity:0; transform:translateY(10px); animation:rise .8s .5s ease-out forwards; }
+  @keyframes rise { to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { #intro *, #intro { animation-duration:.01s !important; animation-delay:0s !important; transition:none; } }
+
   /* home */
   .top { display:flex; justify-content:space-between; align-items:center; color:var(--dim); font-size:.9rem; }
   #menuBtn { min-width:44px; padding:0; font-size:1.2rem; background:transparent; border:none; }
@@ -110,6 +125,19 @@
 </style>
 </head>
 <body>
+<div id="intro" role="button" aria-label="Skip intro">
+  <svg viewBox="0 0 320 220" aria-hidden="true">
+    <g class="tw"><circle cx="40" cy="40" r="1.2"/><circle cx="92" cy="22" r="0.9"/><circle cx="150" cy="54" r="1.1"/><circle cx="205" cy="18" r="1"/>
+      <circle cx="262" cy="46" r="1.3"/><circle cx="292" cy="90" r="0.9"/><circle cx="24" cy="104" r="1"/><circle cx="118" cy="98" r="0.8"/><circle cx="236" cy="112" r="0.8"/></g>
+    <path d="M30,190 Q160,40 290,190" fill="none" stroke="rgba(244,236,210,.25)" stroke-width="1.2" stroke-dasharray="2 6" class="arc"/>
+    <g><animateMotion dur="1.7s" begin="0.15s" fill="freeze" calcMode="spline" keyTimes="0;1" keyPoints="0;0.5" keySplines=".25 .8 .3 1" path="M30,190 Q160,40 290,190"/>
+      <circle r="44" fill="url(#iglow)"/><g id="introMoon"><circle r="18" fill="#f4ecd2"/></g></g>
+    <defs><radialGradient id="iglow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".5"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
+    <rect x="0" y="190" width="320" height="30" fill="#05070f"/>
+    <line x1="10" x2="310" y1="190" y2="190" stroke="rgba(255,255,255,.5)"/>
+  </svg>
+  <h1>Where is the Moon<br>right now?</h1>
+</div>
 <nav id="menu" hidden>
   <a href="#sky">Sky &amp; time travel</a>
   <a href="#forecast">10-day forecast</a>
@@ -1179,6 +1207,19 @@ let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
 $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("installBtn").hidden = true; };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* Intro: once per app launch (session), tap to skip */
+(function intro() {
+  const el = $("intro"); let seen = false;
+  try { seen = sessionStorage.getItem("moonIntro"); } catch {}
+  if (seen || location.hash === "#scan") { el.remove(); return; }
+  try { sessionStorage.setItem("moonIntro", "1"); } catch {}
+  const il = moonIllumination(new Date());
+  $("introMoon").innerHTML = moonDiskSVG(0, 0, 18, il, il.phase < 0.5 ? 0 : 180, false); // tonight's real phase
+  const done = () => { if (!el.isConnected || el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 550); };
+  setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 2400);
+  el.addEventListener("click", done);
+})();
 
 const firstRun = !loc;
 loc = loc || DEFAULT_LOC;
