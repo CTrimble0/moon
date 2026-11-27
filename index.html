@@ -41,17 +41,25 @@
   /* searching: head + shading hand sweep left and right */
   #intro .scan { transform-origin:150px 104px; animation:scan 2s .2s ease-in-out; }
   @keyframes scan { 0% { transform:rotate(0) } 22% { transform:rotate(-14deg) } 48% { transform:rotate(13deg) } 72% { transform:rotate(-9deg) } 100% { transform:rotate(4deg) } }
-  #intro .q { font:700 24px system-ui, sans-serif; fill:#f4e7c3; opacity:0; transform-origin:center; }
+  #intro .q { font:800 26px system-ui, sans-serif; fill:#f4e7c3; stroke:#1a1d29; stroke-width:1.5px; paint-order:stroke; opacity:0; transform-origin:center; }
   #intro .q1 { animation:pop .9s .55s ease-out forwards; } #intro .q2 { animation:pop .9s 1.25s ease-out forwards; }
-  #intro .q3 { fill:#ff9a8a; font-size:28px; animation:pop2 .8s 2.35s ease-out forwards; }
+  #intro .q3 { fill:#ff9a8a; font-size:28px; stroke:#1a1d29; stroke-width:1.5px; paint-order:stroke; animation:pop2 .8s 2.35s ease-out forwards; }
   @keyframes pop { 0% { opacity:0; transform:translateY(8px) scale(.5) } 30% { opacity:1; transform:translateY(0) scale(1.1) } 70% { opacity:1 } 100% { opacity:0; transform:translateY(-6px) } }
   @keyframes pop2 { 0% { opacity:0; transform:scale(.4) } 35% { opacity:1; transform:scale(1.25) } 100% { opacity:1; transform:scale(1) } }
   /* oops: trousers slip, shirt rides up */
   #intro .pants { animation:slip .45s 2.25s cubic-bezier(.3,1.7,.55,1) forwards; }
-  @keyframes slip { to { transform:translateY(11px); } }
+  @keyframes slip { to { transform:translateY(15px); } }
   #intro .shirt { animation:ride .45s 2.25s ease-out forwards; }
-  @keyframes ride { to { transform:translateY(-3px); } }
+  @keyframes ride { to { transform:translateY(-5px); } }
   #intro .man { animation:jolt .3s 2.3s ease-out; transform-origin:150px 232px; }
+  /* ...then he looks back at us, embarrassed */
+  #intro .hf { opacity:0; animation:show .12s 2.75s forwards; }
+  #intro .hb { animation:hide .12s 2.75s forwards; }
+  @keyframes show { to { opacity:1; } } @keyframes hide { to { opacity:0; } }
+  #intro .headwrap { transform-origin:150px 70px; animation:turn .32s 2.62s ease-in-out; }
+  @keyframes turn { 50% { transform:scaleX(.82) rotate(-3deg); } }
+  #intro .sweat { opacity:0; animation:drip 1s 3s ease-in forwards; }
+  @keyframes drip { 0% { opacity:0; transform:translateY(-4px) } 30% { opacity:1 } 100% { opacity:1; transform:translateY(5px) } }
   @keyframes jolt { 50% { transform:scaleY(.97) } }
   @media (prefers-reduced-motion: reduce) { #intro *, #intro { animation-duration:.01s !important; animation-delay:0s !important; transition:none; } }
 
@@ -149,35 +157,73 @@
     <g transform="translate(272,42)"><circle r="40" fill="url(#iglow)"/><g id="introMoon"><circle r="15" fill="#f4ecd2"/></g></g>
     <line x1="0" x2="320" y1="232" y2="232" stroke="rgba(255,255,255,.45)"/>
     <rect x="0" y="232" width="320" height="18" fill="#05070f"/>
-    <!-- cartoon man, seen from behind -->
+    <!-- cartoon stargazer (original drawing) -->
     <g class="man">
-      <rect x="128" y="146" width="44" height="28" rx="6" fill="#f1c27d"/>
-      <path d="M150,154 Q151.5,162 150,172" fill="none" stroke="#a0663c" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M136,163 q7,-6 12,-3 M164,163 q-7,-6 -12,-3" fill="none" stroke="#c98d5a" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- lower back revealed when the trousers slip -->
+      <path d="M129,146 L171,146 L172,174 L128,174 Z" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M150,153 Q152,162 150,174" fill="none" stroke="#1a1d29" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M137,165 q7,-6 12,-3 M163,165 q-7,-6 -12,-3" fill="none" stroke="#c98d5a" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- shirt -->
       <g class="shirt">
-        <path d="M124,106 Q150,94 176,106 L180,154 Q150,160 120,154 Z" fill="#d9534f"/>
-        <path d="M150,104 L150,152" stroke="#b8433f" stroke-width="1.2"/>
+        <path d="M123,108 Q150,96 177,108 L181,155 Q150,158 119,155 Z" fill="#e2574c" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M128,150 Q134,140 131,126 M170,150 Q166,138 170,124" fill="none" stroke="#b8433f" stroke-width="2" stroke-linecap="round"/>
+        <path d="M150,106 L150,152" stroke="#b8433f" stroke-width="1.6"/>
+        <path d="M138,104 Q150,112 162,104" fill="#c94a40" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
       </g>
+      <!-- trousers (slide down) -->
       <g clip-path="url(#legclip)"><g class="pants">
-        <path d="M124,150 L176,150 L178,182 L174,234 L153,234 L150,190 L147,234 L126,234 L122,182 Z" fill="#3b5b8c"/>
-        <rect x="123" y="150" width="54" height="6" rx="2" fill="#2a3f63"/>
-        <rect x="131" y="149" width="4" height="9" rx="1" fill="#2a3f63"/><rect x="165" y="149" width="4" height="9" rx="1" fill="#2a3f63"/>
-        <path d="M134,170 L134,180 M166,170 L166,180" stroke="#2f4a74" stroke-width="2" stroke-linecap="round"/>
+        <path d="M123,150 L177,150 L179,184 L175,236 L153,236 L150,192 L147,236 L125,236 L121,184 Z" fill="#3e64a3" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M150,158 L150,192" stroke="#2c4a7c" stroke-width="2"/>
+        <rect x="129" y="164" width="16" height="15" rx="4" fill="#355891" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+        <rect x="155" y="164" width="16" height="15" rx="4" fill="#355891" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+        <path d="M131,170 h12 M157,170 h12" stroke="#2c4a7c" stroke-width="1.4" stroke-dasharray="2 2"/>
+        <rect x="122" y="149" width="56" height="7" rx="2.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+        <rect x="132" y="147" width="5" height="11" rx="1.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+        <rect x="163" y="147" width="5" height="11" rx="1.5" fill="#2a3f63" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
       </g></g>
-      <ellipse cx="134" cy="233" rx="14" ry="6" fill="#2b2b2b"/><ellipse cx="166" cy="233" rx="14" ry="6" fill="#2b2b2b"/>
-      <path class="armL" d="M126,110 Q110,128 118,144 L128,146" fill="none" stroke="#d9534f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="126" cy="146" r="5.5" fill="#f1c27d"/>
+      <!-- shoes -->
+      <path d="M118,236 Q119,226 134,226 Q148,226 149,236 Z" fill="#2b2b2b" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M151,236 Q152,226 166,226 Q181,226 182,236 Z" fill="#2b2b2b" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M124,230 q5,-2 10,-1 M157,230 q5,-2 10,-1" stroke="#5a5a5a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <!-- arm on hip -->
+      <path d="M127,112 Q108,130 117,146 L127,148" fill="none" stroke="#1a1d29" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M127,112 Q108,130 117,146 L127,148" fill="none" stroke="#e2574c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="127" cy="148" r="6.5" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- head + shading hand: sweeps while searching -->
       <g class="scan">
-        <rect x="143" y="92" width="14" height="12" fill="#f1c27d"/>
-        <circle cx="130" cy="76" r="5" fill="#e8b46c"/><circle cx="170" cy="76" r="5" fill="#e8b46c"/>
-        <circle cx="150" cy="74" r="21" fill="#f1c27d"/>
-        <path d="M129,74 Q129,50 150,50 Q171,50 171,74 Q171,88 162,92 Q150,96 138,92 Q129,88 129,74 Z" fill="#6b4226"/>
-        <path d="M142,56 q4,-6 8,0 q4,-6 8,0" fill="none" stroke="#6b4226" stroke-width="3" stroke-linecap="round"/>
-        <path d="M174,108 Q196,92 186,72 Q182,66 172,68" fill="none" stroke="#d9534f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M176,69 Q181,66 186,70" fill="none" stroke="#f1c27d" stroke-width="7" stroke-linecap="round"/>
-        <ellipse cx="170" cy="66" rx="9" ry="5" fill="#f1c27d" transform="rotate(-12 170 66)"/>
+        <rect x="143" y="92" width="14" height="14" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
+        <g class="headwrap">
+          <ellipse cx="122" cy="74" rx="6" ry="8" fill="#eab37a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="178" cy="74" rx="6" ry="8" fill="#eab37a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="150" cy="70" r="26" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <!-- back of head -->
+          <g class="hb">
+            <path d="M124.5,70 Q124,43 150,43 Q176,43 175.5,70 Q176,90 164,95 Q150,99 136,95 Q124,90 124.5,70 Z" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M150,58 q8,2 7,10 q-1,6 -8,6" fill="none" stroke="#4e2f1a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M146,44 q2,-9 9,-8 q-5,3 -4,9" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+          </g>
+          <!-- goofy face (shown when he looks back) -->
+          <g class="hf">
+            <path d="M125,66 Q126,42 150,42 Q174,42 175,62 Q168,52 161,57 Q156,47 148,54 Q141,46 136,57 Q130,54 125,66 Z" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M148,43 q1,-10 9,-9 q-5,4 -3,10" fill="#6b4226" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+            <path d="M133,60 q6,-6 12,-1 M155,59 q6,-5 12,1" fill="none" stroke="#1a1d29" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="140" cy="70" rx="7" ry="9" fill="#fff" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
+            <ellipse cx="160" cy="70" rx="7" ry="9" fill="#fff" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
+            <circle cx="143.5" cy="73" r="3.4" fill="#1a1d29"/><circle cx="163.5" cy="73" r="3.4" fill="#1a1d29"/>
+            <circle cx="144.6" cy="71.6" r="1.1" fill="#fff"/><circle cx="164.6" cy="71.6" r="1.1" fill="#fff"/>
+            <ellipse cx="131" cy="83" rx="6" ry="3.6" fill="#ff8a8a" opacity=".65"/><ellipse cx="169" cy="83" rx="6" ry="3.6" fill="#ff8a8a" opacity=".65"/>
+            <ellipse cx="150" cy="81" rx="5.5" ry="4.5" fill="#e9a76c" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+            <path d="M137,88 Q150,99 163,88 Q150,93 137,88 Z" fill="#7a2a2a" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
+            <rect x="145.5" y="88.6" width="4.4" height="5" rx="1" fill="#fff" stroke="#1a1d29" stroke-width="1.2"/>
+            <rect x="150.1" y="88.6" width="4.4" height="5" rx="1" fill="#fff" stroke="#1a1d29" stroke-width="1.2"/>
+            <path class="sweat" d="M182,50 q5,8 0,11 q-5,-3 0,-11 Z" fill="#8fd0ff" stroke="#1a1d29" stroke-width="1.6"/>
+          </g>
+        </g>
+        <!-- shading hand at the forehead -->
+        <path d="M175,110 Q200,92 190,66 Q186,57 175,58" fill="none" stroke="#1a1d29" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M175,110 Q200,92 190,66 Q186,57 175,58" fill="none" stroke="#e2574c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M184,58 Q176,52 164,53 Q158,54 160,58 Q162,61 170,61 Q160,62 161,65 Q163,68 174,65 Q182,64 186,61 Z" fill="#f2c48d" stroke="#1a1d29" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2"/>
       </g>
-      <text class="q q1" x="108" y="44">?</text><text class="q q2" x="186" y="38">?</text><text class="q q3" x="146" y="30">!</text>
+      <text class="q q1" x="104" y="44">?</text><text class="q q2" x="196" y="36">?</text><text class="q q3" x="144" y="26">!</text>
     </g>
   </svg>
 </div>
@@ -1260,7 +1306,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
   const il = moonIllumination(new Date());
   $("introMoon").innerHTML = moonDiskSVG(0, 0, 15, il, il.phase < 0.5 ? 0 : 180, false); // tonight's real phase
   const done = () => { if (!el.isConnected || el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 550); };
-  setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 3700);
+  setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 4400);
   el.addEventListener("click", done);
 })();
 
